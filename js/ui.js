@@ -1,0 +1,127 @@
+// Kampf-HUD: Kartenhand, Elixierbar, Timer, Kronen, Toasts, Emotes
+import { RIVER_Y, RIVER_HALF, W, H } from "./constants.js";
+import { CARDS } from "./cards.js";
+import { save } from "./saveSystem.js";
+import { G } from "./gameState.js";
+import { playCard } from "./units.js";
+import { validZone } from "./combat.js";
+import { flipView } from "./viewstate.js";
+import { netSend, NET } from "./net.js";
+import { sfx } from "./audio.js";
+
+const $ = id => document.getElementById(id);
+
+export function renderHand() {
+  const el = $("handRow");
+  el.innerHTML = "";
+  G.hand.forEach(id => {
+    const c = CARDS[id], lvl = save.cards[id].level;
+    const div = document.createElement("div");
+    div.className = "card" + (G.selectedCard === id ? " selected" : "");
+    div.dataset.id = id;
+    div.innerHTML = `<div class="cost">${c.cost}</div><div class="emoji">${c.icon}</div><div class="name">${c.name}</div><div class="clvl">Lvl ${lvl}</div>`;
+    div.addEventListener("pointerdown", e => {
+      e.preventDefault();
+      if (!G.battleRunning || G.pendingPlay) return;
+      const myElixir = G.mode === "guest" ? G.guestElixirSmooth : G.elixir[G.mySide];
+      if (myElixir < c.cost) return;
+      G.selectedCard = G.selectedCard === id ? null : id;
+      renderHand();
+      sfx.select();
+    });
+    el.appendChild(div);
+  });
+  if (G.nextCard) {
+    const c = CARDS[G.nextCard];
+    const div = document.createElement("div");
+    div.className = "card";
+    div.id = "nextCard";
+    div.innerHTML = `<div class="cost">${c.cost}</div><div class="emoji">${c.icon}</div><div class="name">Nächste</div>`;
+    el.appendChild(div);
+  }
+}
+
+export function onArenaTap(viewX, viewY) {
+  if (!G.battleRunning || !G.selectedCard || G.pendingPlay) return;
+  if (!isFinite(viewX) || !isFinite(viewY)) return;
+  const card = CARDS[G.selectedCard];
+  if (viewX < 14 || viewX > W - 14 || viewY < 14 || viewY > H - 14) return;
+  if (card.type === "troop" && viewY < RIVER_Y + RIVER_HALF) { showToast("Nur eigene Hälfte!"); return; }
+  const simX = flipView() ? W - viewX : viewX;
+  const simY = flipView() ? H - viewY : viewY;
+
+  if (G.mode === "guest") {
+    if (G.guestElixirSmooth < card.cost) return;
+    G.pendingPlay = G.selectedCard;
+    netSend({ t: "play", c: G.selectedCard, x: Math.round(simX), y: Math.round(simY) });
+  } else {
+    if (!validZone("player", card, simX, simY)) return;
+    if (playCard("player", G.selectedCard, simX, simY)) {
+      G.selectedCard = null;
+      renderHand();
+    }
+  }
+}
+
+let toastT = null;
+export function showToast(msg) {
+  const el = $("toast");
+  el.textContent = msg;
+  el.style.opacity = 1;
+  clearTimeout(toastT);
+  toastT = setTimeout(() => { el.style.opacity = 0; }, 1400);
+}
+
+export function showEmote(e, mine) {
+  const arena = $("arena");
+  const d = document.createElement("div");
+  d.className = "emoteFloat";
+  d.textContent = e;
+  d.style.top = mine ? "62%" : "12%";
+  arena.appendChild(d);
+  setTimeout(() => d.remove(), 2300);
+  sfx.emote();
+}
+
+export function wireEmotes() {
+  document.querySelectorAll(".emoteBtn").forEach(b => b.addEventListener("click", () => {
+    if (!G.battleActive) return;
+    showEmote(b.dataset.e, true);
+    if (G.mode === "host" || G.mode === "guest") netSend({ t: "emote", e: b.dataset.e });
+    else if (Math.random() < 0.4) setTimeout(() => showEmote(["👍", "😂", "😡"][Math.floor(Math.random() * 3)], false), 900);
+    void NET;
+  }));
+}
+
+export function updateBattleHud(vs) {
+  const t = Math.max(0, Math.ceil(vs.time));
+  const timerEl = $("hudTimer");
+  timerEl.textContent = (vs.ot ? "+" : "") + Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0");
+  timerEl.style.color = (vs.time <= 30 || vs.ot) ? "#ff6b6b" : "#ffd54a";
+  $("hudMyCrowns").textContent = vs.myCrowns;
+  $("hudTheirCrowns").textContent = vs.theirCrowns;
+  $("hudMyName").textContent = G.names.mine;
+  $("hudTheirName").textContent = G.names.theirs;
+  $("hud2x").style.display = vs.dbl && G.battleRunning ? "block" : "none";
+  $("elixirNum").textContent = Math.floor(vs.myElixir);
+  $("elixirFill").style.width = (vs.myElixir * 10) + "%";
+  document.querySelectorAll("#handRow .card[data-id]").forEach(div => {
+    const c = CARDS[div.dataset.id];
+    div.classList.toggle("unaffordable", vs.myElixir < c.cost || !!G.pendingPlay);
+  });
+}
+
+export function showEndOverlay(result, info, rewards, isAiMode) {
+  const titles = { win: "🏆 SIEG!", loss: "💀 NIEDERLAGE", draw: "🤝 UNENTSCHIEDEN" };
+  $("endTitle").textContent = titles[result];
+  $("endInfo").textContent = info || "";
+  $("endRewards").innerHTML =
+    `Belohnung: +${rewards.gold} 🪙` +
+    rewards.cards.map(c => `<br>+${c.n}× ${c.icon} ${c.name}`).join("");
+  $("btnAgain").style.display = isAiMode ? "inline-block" : "none";
+  $("endOverlay").classList.remove("hidden");
+}
+
+export function hideEndOverlay() {
+  $("endOverlay").classList.add("hidden");
+}
