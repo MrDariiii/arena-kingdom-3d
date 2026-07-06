@@ -28,6 +28,25 @@ function grassTexture() {
   // Ausgetretene Lane-Pfade zu den Brücken
   c.fillStyle = "rgba(160,130,80,0.16)";
   for (const bx of [64, 192]) c.fillRect(bx - 14, 0, 28, 360);
+  // Spielfeld-Einfassung (Steinrahmen)
+  c.strokeStyle = "rgba(220,215,200,0.5)";
+  c.lineWidth = 5;
+  c.strokeRect(3, 3, 250, 354);
+  // Kronen-Embleme in beiden Feldhälften (Eigendesign)
+  for (const ey of [95, 265]) {
+    c.strokeStyle = "rgba(255,213,74,0.55)";
+    c.lineWidth = 3;
+    c.beginPath(); c.arc(128, ey, 34, 0, Math.PI * 2); c.stroke();
+    c.beginPath(); c.arc(128, ey, 27, 0, Math.PI * 2); c.stroke();
+    // Krone: Basis + drei Zacken + Punkte
+    c.fillStyle = "rgba(255,213,74,0.5)";
+    c.fillRect(112, ey + 2, 32, 9);
+    c.beginPath();
+    c.moveTo(112, ey + 2); c.lineTo(112, ey - 14); c.lineTo(120, ey - 2);
+    c.lineTo(128, ey - 18); c.lineTo(136, ey - 2); c.lineTo(144, ey - 14);
+    c.lineTo(144, ey + 2); c.closePath(); c.fill();
+    for (const px of [112, 128, 144]) { c.beginPath(); c.arc(px, ey - 16, 2.5, 0, Math.PI * 2); c.fill(); }
+  }
   const tex = new THREE.CanvasTexture(cv);
   return tex;
 }
@@ -137,4 +156,74 @@ export function buildTerrain(scene) {
     tree.position.set(Math.cos(ang) * rr, 0, Math.sin(ang) * rr * 0.9);
     scene.add(tree);
   }
+
+  // ---- Kolosseum: Steinmauern mit Bannern rund um das Feld ----
+  const wallMat = new THREE.MeshLambertMaterial({ color: 0x8d8677 });
+  const trimMat = new THREE.MeshLambertMaterial({ color: 0xcfc9b8 });
+  const wallH = 2.3, off = 2.2;
+  const banners = [];
+  function wallRun(cx, cz, len, horizontal, bannerColor) {
+    const seg = new THREE.Mesh(new THREE.BoxGeometry(horizontal ? len : 1.1, wallH, horizontal ? 1.1 : len), wallMat);
+    seg.position.set(cx, wallH / 2 - 0.1, cz);
+    seg.castShadow = true;
+    scene.add(seg);
+    const trim = new THREE.Mesh(new THREE.BoxGeometry(horizontal ? len : 1.3, 0.28, horizontal ? 1.3 : len), trimMat);
+    trim.position.set(cx, wallH - 0.05, cz);
+    scene.add(trim);
+    // Banner an der Innenseite
+    const n = Math.max(1, Math.floor(len / 7));
+    for (let b = 0; b < n; b++) {
+      const t = (b + 0.5) / n - 0.5;
+      const banner = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.15, 1.7),
+        new THREE.MeshLambertMaterial({ color: bannerColor, side: THREE.DoubleSide })
+      );
+      if (horizontal) {
+        banner.position.set(cx + t * len, wallH - 0.85, cz - Math.sign(cz) * 0.62);
+        banner.rotation.y = cz > 0 ? Math.PI : 0;
+      } else {
+        banner.position.set(cx - Math.sign(cx) * 0.62, wallH - 0.85, cz + t * len);
+        banner.rotation.y = cx > 0 ? -Math.PI / 2 : Math.PI / 2;
+      }
+      scene.add(banner);
+      banners.push(banner);
+    }
+  }
+  const hw = AW / 2 + off, hh = AH / 2 + off;
+  wallRun(0, -hh, AW + off * 2 - 3, true, 0xe05555);       // Nordmauer (Gegner-Rot)
+  wallRun(0, hh, AW + off * 2 - 3, true, 0x4a8cff);        // Südmauer (Spieler-Blau)
+  wallRun(-hw, -AH / 4 - 0.5, AH / 2 - 2, false, 0xe05555);
+  wallRun(-hw, AH / 4 + 0.5, AH / 2 - 2, false, 0x4a8cff);
+  wallRun(hw, -AH / 4 - 0.5, AH / 2 - 2, false, 0xe05555);
+  wallRun(hw, AH / 4 + 0.5, AH / 2 - 2, false, 0x4a8cff);
+
+  // ---- Fackeln an den vier Ecken (flackernde Flammen) ----
+  const flames = [];
+  for (const [fx, fz] of [[-hw, -hh], [hw, -hh], [-hw, hh], [hw, hh]]) {
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 3.6, 6), trunkMat);
+    pole.position.set(fx, 1.8, fz);
+    scene.add(pole);
+    const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.25, 0.4, 8), new THREE.MeshLambertMaterial({ color: 0x5a5248 }));
+    bowl.position.set(fx, 3.7, fz);
+    scene.add(bowl);
+    const flameMat = new THREE.MeshLambertMaterial({ color: 0xff8c20 });
+    flameMat.emissive = new THREE.Color(0xff6a00);
+    flameMat.emissiveIntensity = 1;
+    const flame = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.95, 7), flameMat);
+    flame.position.set(fx, 4.35, fz);
+    scene.add(flame);
+    flames.push(flame);
+  }
+
+  return {
+    update(dt) {
+      void dt;
+      const t = performance.now() / 1000;
+      flames.forEach((f, i) => {
+        const s = 0.85 + Math.sin(t * 11 + i * 2.1) * 0.18 + Math.sin(t * 23 + i) * 0.08;
+        f.scale.set(s, 0.8 + s * 0.35, s);
+      });
+      banners.forEach((b, i) => { b.rotation.z = Math.sin(t * 1.6 + i) * 0.06; });
+    },
+  };
 }

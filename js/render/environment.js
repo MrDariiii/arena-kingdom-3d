@@ -5,11 +5,13 @@ function skyTexture() {
   const cv = document.createElement("canvas");
   cv.width = 32; cv.height = 256;
   const c = cv.getContext("2d");
+  // Sonnenuntergang: tiefes Blau oben, warmes Orange am Horizont
   const grd = c.createLinearGradient(0, 0, 0, 256);
-  grd.addColorStop(0, "#3a7bd5");
-  grd.addColorStop(0.5, "#7db8e8");
-  grd.addColorStop(0.78, "#cfe8f5");
-  grd.addColorStop(1, "#e8d5a8");
+  grd.addColorStop(0, "#2a3a8c");
+  grd.addColorStop(0.42, "#6a6ac8");
+  grd.addColorStop(0.68, "#d88a9c");
+  grd.addColorStop(0.85, "#ffb36a");
+  grd.addColorStop(1, "#ffd9a0");
   c.fillStyle = grd;
   c.fillRect(0, 0, 32, 256);
   const tex = new THREE.CanvasTexture(cv);
@@ -31,7 +33,7 @@ function cloudTexture() {
 }
 
 export function setupEnvironment(scene) {
-  scene.fog = new THREE.Fog(0xb8d8ea, 90, 260);
+  scene.fog = new THREE.Fog(0xe8a880, 90, 260);
 
   const sky = new THREE.Mesh(
     new THREE.SphereGeometry(240, 16, 12),

@@ -92,6 +92,14 @@ function frame(ts) {
 loadSave();
 use3D = webglAvailable();
 wireMenus();
+// Karten-Porträts im Hintergrund erzeugen; UI auffrischen, sobald fertig
+if (use3D) {
+  import("./render/portraits.js").then(m => m.generatePortraits(() => {
+    const active = document.querySelector(".screen.active");
+    if (active) showScreen(active.id.replace("screen-", ""));
+    if (G.battleActive) renderHand();
+  })).catch(() => {});
+}
 wireEmotes();
 showScreen("menu");
 window.addEventListener("resize", () => G.hooks.onResize());

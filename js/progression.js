@@ -1,9 +1,27 @@
 // Meta-Progression: Kronen-Pass, Truhen, Emotes, Juwelen, Evolutionen
 import { save, persist } from "./saveSystem.js";
-import { ALL_CARDS, CARDS } from "./cards.js";
+import { ALL_CARDS, CARDS, RARITIES } from "./cards.js";
 import { MAX_LEVEL } from "./constants.js";
 import { grantSkin } from "./skins.js";
 import { shuffle } from "./helper.js";
+
+// Gewichteter Kartenzug nach Seltenheit (Häufig 100 / Selten 40 / Episch 12 / Legendär 3)
+export function weightedCards(n, pool) {
+  const src = (pool || ALL_CARDS).slice();
+  const out = [];
+  while (out.length < n && src.length) {
+    const total = src.reduce((a, id) => a + RARITIES[CARDS[id].rarity].weight, 0);
+    let r = Math.random() * total;
+    let picked = src[0];
+    for (const id of src) {
+      r -= RARITIES[CARDS[id].rarity].weight;
+      if (r <= 0) { picked = id; break; }
+    }
+    out.push(picked);
+    src.splice(src.indexOf(picked), 1);
+  }
+  return out;
+}
 
 // ---------- Kronen-Pass ----------
 export const PASS_XP_PER_TIER = 40;
@@ -86,17 +104,27 @@ export function buyEmote(id) {
   return true;
 }
 
-// ---------- Truhen ----------
+// ---------- Truhen (mit Seltenheits-Stufen) ----------
 export const CHEST_INFO = {
-  wood:  { name: "Holztruhe",  icon: "🪵", buyCost: 0 },
-  gold:  { name: "Goldtruhe",  icon: "🧰", buyCost: 30 },
-  magic: { name: "Magietruhe", icon: "✨", buyCost: 0 },
+  wood:   { name: "Holztruhe",       icon: "🪵", buyCost: 0,  rarity: "haeufig" },
+  gold:   { name: "Goldtruhe",       icon: "🧰", buyCost: 30, rarity: "selten" },
+  magic:  { name: "Magietruhe",      icon: "✨", buyCost: 0,  rarity: "episch" },
+  legend: { name: "Legendäre Truhe", icon: "🌟", buyCost: 0,  rarity: "legendaer" },
 };
 const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 
+// Nach JEDEM Sieg: garantierte Truhe – Seltenheit ausgewürfelt
+export function rollWinChest() {
+  const r = Math.random();
+  if (r < 0.03) return "legend";   //  3 % Legendär
+  if (r < 0.15) return "magic";    // 12 % Episch
+  if (r < 0.45) return "gold";     // 30 % Selten
+  return "wood";                   // 55 % Häufig
+}
+
 export function rollChest(type) {
   const out = { gold: 0, gems: 0, cards: [] };
-  const pickCards = (n, copies) => shuffle([...ALL_CARDS]).slice(0, n).forEach(id => out.cards.push({ id, n: copies }));
+  const pickCards = (n, copies, pool) => weightedCards(n, pool).forEach(id => out.cards.push({ id, n: copies }));
   if (type === "wood") {
     out.gold = rnd(20, 50);
     pickCards(1, 3);
@@ -105,10 +133,16 @@ export function rollChest(type) {
     out.gold = rnd(60, 120);
     pickCards(2, 4);
     out.gems = rnd(5, 10);
-  } else {
+  } else if (type === "magic") {
     out.gold = rnd(150, 250);
     pickCards(3, 5);
     out.gems = rnd(15, 25);
+  } else {
+    // Legendäre Truhe: garantiert epische/legendäre Karten
+    out.gold = rnd(300, 500);
+    out.gems = rnd(30, 50);
+    const topPool = ALL_CARDS.filter(id => CARDS[id].rarity === "episch" || CARDS[id].rarity === "legendaer");
+    shuffle(topPool).slice(0, 3).forEach(id => out.cards.push({ id, n: 8 }));
   }
   return out;
 }

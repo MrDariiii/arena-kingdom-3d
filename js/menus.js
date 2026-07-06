@@ -8,6 +8,9 @@ import { sfx, applySettings } from "./audio.js";
 import { showEmote, showToast, hideEndOverlay } from "./ui.js";
 import { PASS_TIERS, PASS_XP_PER_TIER, passTierReached, claimTier, EMOTES, buyEmote, ownsEmote, CHEST_INFO, openChest, buyChest, EVO_GOLD, EVO_GEMS, canEvolve, evolve } from "./progression.js";
 import { SKINS, ownsSkin, buySkin, equipSkin, equippedSkin } from "./skins.js";
+import { RARITIES } from "./cards.js";
+import { cardArtHtml } from "./ui.js";
+import { getPortrait } from "./render/portraits.js";
 
 const $ = id => document.getElementById(id);
 
@@ -44,8 +47,8 @@ export function renderDeckScreen() {
   save.deck.forEach((id, idx) => {
     const c = CARDS[id], st = save.cards[id];
     const d = document.createElement("div");
-    d.className = "ctile";
-    d.innerHTML = `<div class="cost">${c.cost}</div><div class="emoji">${c.icon}</div><div class="name">${c.name}</div><div class="lvl">Lvl ${st.level}</div>`;
+    d.className = "ctile rar-" + c.rarity + (st.evo ? " evo" : "");
+    d.innerHTML = `<div class="cost">${c.cost}</div>${cardArtHtml(id)}<div class="name">${c.name}</div><div class="lvl">${st.evo ? "⭐ EVO" : "Lvl " + st.level}</div>`;
     d.addEventListener("click", () => {
       if (deckSelection && !save.deck.includes(deckSelection)) {
         save.deck[idx] = deckSelection;
@@ -64,13 +67,15 @@ export function renderDeckScreen() {
     const c = CARDS[id], st = save.cards[id];
     const inDeck = save.deck.includes(id);
     const d = document.createElement("div");
-    d.className = "ctile" + (deckSelection === id ? " selected" : "") + (inDeck ? " inDeck" : "");
+    d.className = "ctile rar-" + c.rarity + (deckSelection === id ? " selected" : "") + (inDeck ? " inDeck" : "");
     const canUp = st.level < MAX_LEVEL;
     const need = canUp ? UP_COPIES[st.level] : 0, cost = canUp ? UP_GOLD[st.level] : 0;
     const affordable = canUp && st.copies >= need && save.gold >= cost;
     if (st.evo) d.classList.add("evo");
+    const rar = RARITIES[c.rarity];
     d.innerHTML =
-      `<div class="cost">${c.cost}</div><div class="emoji">${c.icon}</div><div class="name">${c.name}</div>` +
+      `<div class="cost">${c.cost}</div>${cardArtHtml(id)}<div class="name">${c.name}</div>` +
+      `<div class="rarLabel" style="color:${rar.color}">${rar.name}</div>` +
       `<div class="lvl">${st.evo ? "⭐ EVO" : "Lvl " + st.level}${canUp ? ` · ${st.copies}/${need}` : st.evo ? "" : " · MAX"}</div>` +
       (canUp ? `<button class="upBtn" ${affordable ? "" : "disabled"}>⬆ ${cost} 🪙</button>`
         : !st.evo ? `<button class="upBtn evoBtn" ${canEvolve(id) ? "" : "disabled"}>⭐ EVO ${EVO_GOLD}🪙+${EVO_GEMS}💎</button>` : "");
@@ -155,7 +160,9 @@ function renderShopScreen() {
     const equipped = equippedSkin(s.card) === s.id;
     const d = document.createElement("div");
     d.className = "ctile" + (equipped ? " selected" : "");
-    d.innerHTML = `<div class="emoji">${s.icon}</div><div class="name">${s.name}</div><div class="lvl">${s.desc}</div>` +
+    const skinArt = getPortrait("skin:" + s.id);
+    d.innerHTML = (skinArt ? `<img class="cardArt" src="${skinArt}" draggable="false">` : `<div class="emoji">${s.icon}</div>`) +
+      `<div class="name">${s.name}</div><div class="lvl">${s.desc}</div>` +
       (owned
         ? `<button class="upBtn">${equipped ? "✅ Ausgerüstet" : "Ausrüsten"}</button>`
         : `<button class="upBtn" ${save.gems < s.cost ? "disabled" : ""}>💎 ${s.cost}</button>`);

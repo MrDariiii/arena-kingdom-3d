@@ -60,6 +60,24 @@ export function buildRiver(scene) {
     scene.add(foam);
   }
 
+  // Seerosenblätter und Steine im Wasser
+  const pads = [];
+  const padMat = new THREE.MeshLambertMaterial({ color: 0x3f9e4e });
+  const stoneMat = new THREE.MeshLambertMaterial({ color: 0x8a8578 });
+  for (const [px, pr] of [[-14, 0.55], [-6.5, 0.4], [7.5, 0.5], [15, 0.38]]) {
+    const pad = new THREE.Mesh(new THREE.CircleGeometry(pr, 10), padMat);
+    pad.rotation.x = -Math.PI / 2;
+    pad.position.set(px, 0.12, (Math.random() - 0.5) * 0.8);
+    scene.add(pad);
+    pads.push(pad);
+  }
+  for (const sx of [-17.5, 11.5]) {
+    const stone = new THREE.Mesh(new THREE.DodecahedronGeometry(0.4, 0), stoneMat);
+    stone.position.set(sx, 0.18, (Math.random() - 0.5) * 0.7);
+    stone.scale.y = 0.6;
+    scene.add(stone);
+  }
+
   let t = 0;
   return {
     update(dt) {
@@ -67,6 +85,7 @@ export function buildRiver(scene) {
       tex.offset.x = (t * 0.045) % 1;
       water.material.opacity = 0.84 + Math.sin(t * 1.7) * 0.05;
       foamMat.opacity = 0.5 + Math.sin(t * 2.3) * 0.15;
+      pads.forEach((p, i) => { p.position.y = 0.12 + Math.sin(t * 1.4 + i * 2) * 0.03; });
     },
   };
 }

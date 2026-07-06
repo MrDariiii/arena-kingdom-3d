@@ -8,7 +8,14 @@ import { validZone } from "./combat.js";
 import { flipView } from "./viewstate.js";
 import { netSend, NET } from "./net.js";
 import { sfx } from "./audio.js";
-import { EMOTES } from "./progression.js";
+import { EMOTES, CHEST_INFO } from "./progression.js";
+import { RARITIES } from "./cards.js";
+import { getPortrait } from "./render/portraits.js";
+
+export function cardArtHtml(cardId, cls = "cardArt") {
+  const art = getPortrait(cardId);
+  return art ? `<img class="${cls}" src="${art}" draggable="false">` : `<div class="emoji">${CARDS[cardId].icon}</div>`;
+}
 
 const $ = id => document.getElementById(id);
 
@@ -18,9 +25,9 @@ export function renderHand() {
   G.hand.forEach(id => {
     const c = CARDS[id], lvl = save.cards[id].level, evo = save.cards[id].evo;
     const div = document.createElement("div");
-    div.className = "card" + (G.selectedCard === id ? " selected" : "") + (evo ? " evo" : "");
+    div.className = "card rar-" + c.rarity + (G.selectedCard === id ? " selected" : "") + (evo ? " evo" : "");
     div.dataset.id = id;
-    div.innerHTML = `<div class="cost">${c.cost}</div><div class="emoji">${c.icon}</div><div class="name">${c.name}</div><div class="clvl">${evo ? "⭐ EVO" : "Lvl " + lvl}</div>`;
+    div.innerHTML = `<div class="cost">${c.cost}</div>${cardArtHtml(id)}<div class="name">${c.name}</div><div class="clvl">${evo ? "⭐ EVO" : "Lvl " + lvl}</div>`;
     div.addEventListener("pointerdown", e => {
       e.preventDefault();
       if (!G.battleRunning || G.pendingPlay) return;
@@ -37,7 +44,7 @@ export function renderHand() {
     const div = document.createElement("div");
     div.className = "card";
     div.id = "nextCard";
-    div.innerHTML = `<div class="cost">${c.cost}</div><div class="emoji">${c.icon}</div><div class="name">Nächste</div>`;
+    div.innerHTML = `<div class="cost">${c.cost}</div>${cardArtHtml(G.nextCard)}<div class="name">Nächste</div>`;
     el.appendChild(div);
   }
 }
@@ -139,7 +146,11 @@ export function showEndOverlay(result, info, rewards, isAiMode) {
     rewards.cards.map(c => `<br>+${c.n}× ${c.icon} ${c.name}`).join("");
   if (rewards.gems) html += `<br>+${rewards.gems} 💎 (3-Kronen-Bonus!)`;
   if (rewards.xp) html += `<br>+${rewards.xp} Pass-XP` + (rewards.tiersUp ? ` · 🎖️ ${rewards.tiersUp} neue Pass-Stufe${rewards.tiersUp > 1 ? "n" : ""}!` : "");
-  if (rewards.chest) html += `<br>🪵 Holztruhe gefunden! (im Laden öffnen)`;
+  if (rewards.chest) {
+    const info = CHEST_INFO[rewards.chest];
+    const rar = RARITIES[info.rarity];
+    html += `<br><span style="color:${rar.color};font-weight:bold">${info.icon} ${info.name} gefunden! (${rar.name})</span><br><span style="font-size:12px">→ im Laden öffnen</span>`;
+  }
   $("endRewards").innerHTML = html;
   $("btnAgain").style.display = (isAiMode && !G.tourBattle) ? "inline-block" : "none";
   $("btnTour").style.display = G.tourBattle ? "inline-block" : "none";

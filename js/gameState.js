@@ -5,7 +5,7 @@ import { CARDS, ALL_CARDS } from "./cards.js";
 import { save, persist, avgLevel } from "./saveSystem.js";
 import { shuffle } from "./helper.js";
 import { sfx, startMusic, stopMusic } from "./audio.js";
-import { addPassXp } from "./progression.js";
+import { addPassXp, rollWinChest, weightedCards } from "./progression.js";
 
 export const G = {
   mode: "ai",              // 'ai' | 'host' | 'guest'
@@ -125,7 +125,7 @@ export function grantRewards(result) {
   const cardMap = { win: [3, 4], draw: [2, 2], loss: [1, 2] };
   const gold = goldMap[result];
   const [nCards, nCopies] = cardMap[result];
-  const picked = shuffle([...ALL_CARDS]).slice(0, nCards);
+  const picked = weightedCards(nCards);
   const cards = picked.map(id => { save.cards[id].copies += nCopies; return { id, n: nCopies, name: CARDS[id].name, icon: CARDS[id].icon }; });
   save.gold += gold;
 
@@ -138,9 +138,9 @@ export function grantRewards(result) {
   let gems = 0;
   if (result === "win" && myCrowns >= 3) { gems = 5; save.gems += 5; }
 
-  // Truhen-Drop: 35 % Chance nach einem Sieg
+  // Nach JEDEM Sieg: garantierte Truhe (Seltenheit: 55% Holz / 30% Gold / 12% Magie / 3% Legendär)
   let chest = null;
-  if (result === "win" && Math.random() < 0.35) { chest = "wood"; save.chests.push("wood"); }
+  if (result === "win") { chest = rollWinChest(); save.chests.push(chest); }
 
   persist();
   return { gold, cards, xp, tiersUp, gems, chest };

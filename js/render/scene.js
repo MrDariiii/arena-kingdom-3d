@@ -31,7 +31,7 @@ export function initScene(container, onTapSim) {
 
   setupLighting(scene);
   const env = setupEnvironment(scene);
-  buildTerrain(scene);
+  const terrain = buildTerrain(scene);
   const river = buildRiver(scene);
   buildBridges(scene);
   initParticles(scene);
@@ -51,7 +51,7 @@ export function initScene(container, onTapSim) {
   half.visible = false;
   scene.add(half);
 
-  R = { renderer, scene, rig, env, river, towersView, unitsView, effectsView, half, container };
+  R = { renderer, scene, rig, env, terrain, river, towersView, unitsView, effectsView, half, container };
   resizeScene();
   return R;
 }
@@ -67,6 +67,7 @@ export function startBattleScene(vs) {
 export function syncScene(vs, dt, opts) {
   if (!R) return;
   R.env.update(dt);
+  R.terrain.update(dt);
   R.river.update(dt);
   R.rig.update(dt);
   R.towersView.sync(vs, dt);
