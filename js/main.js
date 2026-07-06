@@ -1,5 +1,5 @@
 // Haupteinstieg: verbindet Simulation, Netzwerk, Renderer und UI
-import { G, startBattle } from "./gameState.js";
+import { G, startBattle, tourBattleResult } from "./gameState.js";
 import { loadSave, save } from "./saveSystem.js";
 import { update } from "./combat.js";
 import { buildViewState } from "./viewstate.js";
@@ -47,6 +47,7 @@ G.hooks.onBattleStart = () => {
   renderHand();
 };
 G.hooks.onBattleEnd = (result, info, rewards) => {
+  if (G.tourBattle && G.mode === "ai") tourBattleResult(result);
   showEndOverlay(result, info, rewards, G.mode === "ai");
 };
 
@@ -99,3 +100,5 @@ requestAnimationFrame(frame);
 
 // Debug-/Test-Zugang (wird von automatisierten Tests genutzt)
 window.AK = { G, save, update, buildViewState, startBattle, NET, handleNet, CARDS, sceneReady, initRenderer, resizeScene };
+import("./progression.js").then(m => { window.AK.prog = m; });
+import("./skins.js").then(m => { window.AK.skins = m; });

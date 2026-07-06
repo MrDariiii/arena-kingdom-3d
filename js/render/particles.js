@@ -113,6 +113,10 @@ export const particles = {
   lightningFlash(x, z) {
     for (let i = 0; i < 14; i++) small.spawn(x, 0.3 + Math.random() * 5, z, { speed: 2.5, life: 0.25, r: 1, g: 1, b: 0.9 });
   },
+  evoSparkle(x, z) {
+    for (let i = 0; i < 3; i++) small.spawn(x + (Math.random() - 0.5) * 1.4, 0.3, z + (Math.random() - 0.5) * 1.4,
+      { speed: 0.8, up: 2.2, life: 0.7, r: 1, g: 0.85, b: 0.3 });
+  },
   update(dt) {
     if (!small) return;
     small.update(dt);

@@ -178,22 +178,25 @@ function humanoid(opts) {
 }
 
 // ---------- Spezialmodelle ----------
-function dragonModel(team) {
+function dragonModel(team, pal) {
   const g = new THREE.Group();
   const rig = { animType: "dragon", s: 1 };
-  const bodyColor = 0x3f9e4e;
+  const bodyColor = (pal && pal.body) || 0x3f9e4e;
+  const bellyColor = (pal && pal.belly) || 0xd8e8b0;
+  const snoutColor = (pal && pal.snout) || 0x2f7a3c;
+  const wingColor = (pal && pal.wing) || team;
   const body = ball(0.55, bodyColor, 10);
   body.scale.set(1, 0.85, 1.25);
   body.position.y = 0.55;
   g.add(body);
-  const belly = ball(0.42, 0xd8e8b0, 8);
+  const belly = ball(0.42, bellyColor, 8);
   belly.scale.set(0.9, 0.7, 1);
   belly.position.set(0, 0.42, 0.18);
   g.add(belly);
   const head = ball(0.32, bodyColor, 8);
   head.position.set(0, 0.95, 0.62);
   g.add(head);
-  const snout = box(0.24, 0.16, 0.3, 0x2f7a3c);
+  const snout = box(0.24, 0.16, 0.3, snoutColor);
   snout.position.set(0, 0.88, 0.88);
   g.add(snout);
   for (const sx of [-1, 1]) {
@@ -206,7 +209,7 @@ function dragonModel(team) {
     // Flügel mit Drehpunkt
     const pivot = new THREE.Group();
     pivot.position.set(sx * 0.4, 0.85, 0);
-    const wing = box(1.0, 0.06, 0.6, team);
+    const wing = box(1.0, 0.06, 0.6, wingColor);
     wing.position.x = sx * 0.55;
     pivot.add(wing);
     g.add(pivot);
@@ -249,7 +252,9 @@ function batModel() {
   return g;
 }
 
-function stoneGiant(scale, rockColor, mossy) {
+function stoneGiant(scale, rockColor, deco) {
+  // deco: { eye, eyeGlow, patches } – Augenfarbe und Schmuck-Flecken (Moos/Lava)
+  const mossy = !!(deco && deco.patches);
   const g = new THREE.Group();
   const rig = { animType: "giant", s: scale };
   const hipY = 0.85 * scale;
@@ -266,18 +271,24 @@ function stoneGiant(scale, rockColor, mossy) {
   const head = box(0.42 * scale, 0.38 * scale, 0.4 * scale, rockColor);
   head.position.y = hipY + 1.15 * scale;
   g.add(head);
+  const eyeCol = (deco && deco.eye) || 0xffd54a;
+  const eyeGlow = (deco && deco.eyeGlow) || 0xffb300;
   for (const sx of [-1, 1]) {
-    const eye = ball(0.05 * scale, mossy ? 0x9dffb0 : 0xffd54a, 5);
-    eye.material.emissive = new THREE.Color(mossy ? 0x40ff70 : 0xffb300);
+    const eye = ball(0.05 * scale, eyeCol, 5);
+    eye.material.emissive = new THREE.Color(eyeGlow);
     eye.material.emissiveIntensity = 0.8;
     eye.position.set(sx * 0.11 * scale, hipY + 1.17 * scale, 0.21 * scale);
     g.add(eye);
   }
   if (mossy) {
     for (const [mx, my, mz] of [[-0.3, 1.2, 0.28], [0.35, 0.9, 0.28], [0, 1.55, 0.15]]) {
-      const moss = box(0.24 * scale, 0.08 * scale, 0.1 * scale, 0x4f9e33);
-      moss.position.set(mx * scale, my * scale, mz * scale);
-      g.add(moss);
+      const patch = box(0.24 * scale, 0.08 * scale, 0.1 * scale, deco.patches);
+      if (deco.patchGlow) {
+        patch.material.emissive = new THREE.Color(deco.patches);
+        patch.material.emissiveIntensity = 0.6;
+      }
+      patch.position.set(mx * scale, my * scale, mz * scale);
+      g.add(patch);
     }
   }
   const mkArm = side => {
@@ -311,10 +322,13 @@ function stoneGiant(scale, rockColor, mossy) {
   return g;
 }
 
-function horsemanModel(team) {
+function horsemanModel(team, pal) {
   const g = new THREE.Group();
   const rig = { animType: "horse", s: 1 };
-  const horseColor = 0x7a5230;
+  const horseColor = (pal && pal.horse) || 0x7a5230;
+  const headColor = (pal && pal.head) || 0x6a4526;
+  const maneColor = (pal && pal.mane) || 0x3a2a18;
+  const riderCloth = (pal && pal.cloth) || team;
   const body = box(0.6, 0.55, 1.35, horseColor);
   body.position.y = 0.95;
   g.add(body);
@@ -322,13 +336,13 @@ function horsemanModel(team) {
   neck.rotation.x = -0.5;
   neck.position.set(0, 1.35, 0.62);
   g.add(neck);
-  const head = box(0.24, 0.24, 0.5, 0x6a4526);
+  const head = box(0.24, 0.24, 0.5, headColor);
   head.position.set(0, 1.62, 0.85);
   g.add(head);
-  const mane = box(0.1, 0.4, 0.34, 0x3a2a18);
+  const mane = box(0.1, 0.4, 0.34, maneColor);
   mane.position.set(0, 1.5, 0.55);
   g.add(mane);
-  const tail = cone(0.1, 0.5, 0x3a2a18, 5);
+  const tail = cone(0.1, 0.5, maneColor, 5);
   tail.rotation.x = Math.PI / 2 + 2.6;
   tail.position.set(0, 0.95, -0.8);
   g.add(tail);
@@ -336,7 +350,7 @@ function horsemanModel(team) {
   for (const [sx, sz] of [[-0.22, 0.5], [0.22, 0.5], [-0.22, -0.5], [0.22, -0.5]]) {
     const pivot = new THREE.Group();
     pivot.position.set(sx, 0.7, sz);
-    const leg = cyl(0.08, 0.07, 0.72, 0x6a4526, 5);
+    const leg = cyl(0.08, 0.07, 0.72, headColor, 5);
     leg.position.y = -0.34;
     pivot.add(leg);
     g.add(pivot);
@@ -344,7 +358,7 @@ function horsemanModel(team) {
   }
   // Reiter
   const rider = humanoid({
-    s: 0.62, skin: SKIN, cloth: team, legs: 0x4a3a5c, teamColor: team,
+    s: 0.62, skin: SKIN, cloth: riderCloth, legs: 0x4a3a5c, teamColor: team,
     headgear: (() => { const h = cyl(0.2, 0.2, 0.14, METAL, 8); return h; })(),
     headgearY: 0.12,
   });
@@ -362,53 +376,102 @@ function horsemanModel(team) {
 }
 
 // ---------- Fabrik ----------
-export function buildUnitModel(model, mine) {
+// skin: optionale Skin-ID (Eigendesigns, siehe js/skins.js) – ändert Palette & Akzente
+export function buildUnitModel(model, mine, skin) {
   const team = mine ? COLOR_MINE : COLOR_THEIRS;
   switch (model) {
     case "knight": {
+      const gold = skin === "ritter-gold";
       const helm = new THREE.Group();
-      const dome = cyl(0.24, 0.27, 0.22, METAL, 10); helm.add(dome);
-      const plume = cone(0.06, 0.24, team, 6); plume.position.y = 0.2; helm.add(plume);
-      return humanoid({ s: 1, skin: SKIN, cloth: team, legs: DARKMETAL, headgear: helm, headgearY: 0.14, weapon: sword(), offhand: shield(team) });
+      const dome = cyl(0.24, 0.27, 0.22, gold ? 0xe8c34a : METAL, 10); helm.add(dome);
+      const plume = cone(0.06, 0.24, gold ? 0xc4322e : team, 6); plume.position.y = 0.2; helm.add(plume);
+      return humanoid({
+        s: 1, skin: SKIN,
+        cloth: gold ? 0xc4322e : team,
+        legs: gold ? 0xb8952f : DARKMETAL,
+        headgear: helm, headgearY: 0.14,
+        weapon: sword(), offhand: shield(gold ? 0xe8c34a : team),
+      });
     }
     case "archer": {
-      const hood = cone(0.28, 0.34, team, 8);
-      return humanoid({ s: 0.9, skin: SKIN, cloth: LEATHER, legs: 0x5c4a30, headgear: hood, headgearY: 0.18, weapon: bow() });
+      const purple = skin === "schuetze-purpur";
+      const hood = cone(0.28, 0.34, purple ? 0x7a3aa0 : team, 8);
+      return humanoid({
+        s: 0.9, skin: SKIN,
+        cloth: purple ? 0x5a2a80 : LEATHER,
+        legs: purple ? 0x3a1a55 : 0x5c4a30,
+        headgear: hood, headgearY: 0.18, weapon: bow(),
+      });
     }
     case "goblin":
       return (() => {
-        const gob = humanoid({ s: 0.62, skin: GOBLIN_SKIN, cloth: 0x8a3a2a, legs: 0x5a4a2a, weapon: dagger() });
+        const forest = skin === "kobolde-wald";
+        const gskin = forest ? 0x4a7a34 : GOBLIN_SKIN;
+        const gob = humanoid({
+          s: 0.62, skin: gskin,
+          cloth: forest ? 0x3a5c2a : 0x8a3a2a,
+          legs: forest ? 0x2a421e : 0x5a4a2a,
+          weapon: dagger(),
+        });
         // Spitze Ohren
         const rig = gob.userData.rig;
         for (const sx of [-1, 1]) {
-          const ear = cone(0.05, 0.16, GOBLIN_SKIN, 4);
+          const ear = cone(0.05, 0.16, gskin, 4);
           ear.rotation.z = sx * -1.2;
           ear.position.set(sx * 0.26, rig.head.position.y + 0.05, 0);
           gob.add(ear);
         }
         return gob;
       })();
-    case "colossus": return stoneGiant(1.5, 0x9a9382, false);
-    case "golem": return stoneGiant(1.85, 0x6f6f66, true);
-    case "dragon": return dragonModel(team);
+    case "colossus": return stoneGiant(1.5, 0x9a9382, null);
+    case "golem":
+      if (skin === "golem-lava") {
+        return stoneGiant(1.85, 0x3a3038, { eye: 0xff7020, eyeGlow: 0xff4400, patches: 0xff5a10, patchGlow: true });
+      }
+      return stoneGiant(1.85, 0x6f6f66, { eye: 0x9dffb0, eyeGlow: 0x40ff70, patches: 0x4f9e33 });
+    case "dragon":
+      if (skin === "drache-frost") {
+        return dragonModel(team, { body: 0x6db8e8, belly: 0xe8f4ff, snout: 0x4a9ac8, wing: 0x9de8ff });
+      }
+      return dragonModel(team, null);
     case "bat": return batModel();
-    case "horseman": return horsemanModel(team);
+    case "horseman":
+      if (skin === "reiter-schatten") {
+        return horsemanModel(team, { horse: 0x2a2a35, head: 0x1e1e28, mane: 0x5a3aa0, cloth: 0x5a3aa0 });
+      }
+      return horsemanModel(team, null);
     case "wizard": {
-      const hat = cone(0.3, 0.5, 0x5a3aa0, 8);
-      const wiz = humanoid({ s: 1, skin: SKIN, cloth: 0x5a3aa0, robe: true, headgear: hat, headgearY: 0.3, weapon: staff(0xb060ff) });
+      const stars = skin === "magier-sterne";
+      const robeCol = stars ? 0x1a2a6e : 0x5a3aa0;
+      const hat = cone(0.3, 0.5, robeCol, 8);
+      const wiz = humanoid({ s: 1, skin: SKIN, cloth: robeCol, robe: true, headgear: hat, headgearY: 0.3, weapon: staff(stars ? 0xffd54a : 0xb060ff) });
       const beard = cone(0.14, 0.3, 0xe8e8e8, 6);
       beard.rotation.x = Math.PI;
       const rig = wiz.userData.rig;
       beard.position.set(0, rig.head.position.y - 0.22, 0.16);
       wiz.add(beard);
+      if (stars) {
+        // Goldene Hutkrempe als Sternen-Akzent
+        const brim = cyl(0.32, 0.32, 0.05, 0xffd54a, 10);
+        brim.position.set(0, rig.head.position.y + 0.08, 0);
+        wiz.add(brim);
+      }
       return wiz;
     }
     case "frostwitch": {
       const hat = cone(0.28, 0.46, 0x3a7bd5, 8);
       return humanoid({ s: 0.95, skin: 0xd8e8f5, cloth: 0x3a7bd5, robe: true, headgear: hat, headgearY: 0.28, weapon: staff(0x9de8ff) });
     }
-    case "berserker":
-      return humanoid({ s: 1.1, skin: SKIN, cloth: 0x8a3a2a, legs: LEATHER, hair: 0xd86420, weapon: axe() });
+    case "berserker": {
+      const storm = skin === "berserker-sturm";
+      return humanoid({
+        s: 1.1, skin: SKIN,
+        cloth: storm ? 0x3a6a9c : 0x8a3a2a,
+        legs: storm ? 0x2a4a70 : LEATHER,
+        hair: storm ? 0xe8e8f0 : 0xd86420,
+        weapon: axe(),
+      });
+    }
     case "huntress": {
       const hood = cone(0.27, 0.32, 0x3a5c3a, 8);
       return humanoid({ s: 0.9, skin: SKIN, cloth: 0x3a5c3a, legs: 0x4a3a28, headgear: hood, headgearY: 0.18, weapon: crossbow() });

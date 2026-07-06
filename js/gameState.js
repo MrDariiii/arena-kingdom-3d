@@ -5,6 +5,7 @@ import { CARDS, ALL_CARDS } from "./cards.js";
 import { save, persist, avgLevel } from "./saveSystem.js";
 import { shuffle } from "./helper.js";
 import { sfx, startMusic, stopMusic } from "./audio.js";
+import { addPassXp } from "./progression.js";
 
 export const G = {
   mode: "ai",              // 'ai' | 'host' | 'guest'
@@ -19,7 +20,9 @@ export const G = {
   uidCounter: 1, snapTimer: 0, lastSnap: null, guestElixirSmooth: 5,
   lastSim: 0,
   names: { mine: "Du", theirs: "Gegner" },
-  peerInfo: null,          // { deck, levels, name }
+  peerInfo: null,          // { deck, levels, name, skins, evos }
+  tour: null,              // Turnier: { round, opponents[], done, result }
+  tourBattle: false,       // aktueller Kampf gehört zum Turnier
   hooks: {
     netSend: () => {},
     onBattleStart: () => {},
@@ -68,6 +71,12 @@ export function startBattle(mode) {
   let theirMult = myMult;
   if (mode === "host" && G.peerInfo) theirMult = levelMult(avgLevel(G.peerInfo.deck, G.peerInfo.levels));
   G.aiLevel = Math.round(avgLevel(save.deck));
+  // Turnier: KI wird pro Runde stärker
+  if (G.tourBattle && G.tour) {
+    G.aiLevel = Math.min(5, G.aiLevel + G.tour.round + 1);
+    theirMult = levelMult(G.aiLevel);
+    G.names.theirs = G.tour.opponents[G.tour.round];
+  }
 
   G.towers = TOWER_DEFS.map(def => makeTower(def, def.side === "player" ? myMult : theirMult));
 
@@ -119,8 +128,55 @@ export function grantRewards(result) {
   const picked = shuffle([...ALL_CARDS]).slice(0, nCards);
   const cards = picked.map(id => { save.cards[id].copies += nCopies; return { id, n: nCopies, name: CARDS[id].name, icon: CARDS[id].icon }; });
   save.gold += gold;
+
+  // Kronen-Pass-XP: Sieg 40 / Remis 20 / Niederlage 10, +10 je eigener Krone
+  const myCrowns = G.crowns[G.mySide];
+  const xp = ({ win: 40, draw: 20, loss: 10 })[result] + myCrowns * 10;
+  const tiersUp = addPassXp(xp);
+
+  // 3-Kronen-Sieg: Juwelen-Bonus
+  let gems = 0;
+  if (result === "win" && myCrowns >= 3) { gems = 5; save.gems += 5; }
+
+  // Truhen-Drop: 35 % Chance nach einem Sieg
+  let chest = null;
+  if (result === "win" && Math.random() < 0.35) { chest = "wood"; save.chests.push("wood"); }
+
   persist();
-  return { gold, cards };
+  return { gold, cards, xp, tiersUp, gems, chest };
+}
+
+// ---------- Turnier (Königspokal) ----------
+const TOUR_NAMES = ["Ritter Rolf", "Lady Luna", "Golem-Gerd", "Drachen-Doro", "Blitz-Bodo", "Frost-Frieda", "König Konrad"];
+export const TOUR_REWARDS = [
+  { gold: 25, gems: 0 },                 // im Viertelfinale ausgeschieden
+  { gold: 50, gems: 5 },                 // im Halbfinale ausgeschieden
+  { gold: 100, gems: 10 },               // im Finale ausgeschieden
+  { gold: 300, gems: 25, chest: "magic" } // Turniersieg
+];
+
+export function newTournament() {
+  const opp = shuffle([...TOUR_NAMES]).slice(0, 3);
+  G.tour = { round: 0, opponents: opp, done: false, result: null };
+}
+
+export function tourBattleResult(result) {
+  if (!G.tour || G.tour.done) return;
+  if (result === "win") {
+    G.tour.round++;
+    if (G.tour.round >= 3) {
+      G.tour.done = true; G.tour.result = "champion";
+      const r = TOUR_REWARDS[3];
+      save.gold += r.gold; save.gems += r.gems;
+      if (r.chest) save.chests.push(r.chest);
+      persist();
+    }
+  } else {
+    G.tour.done = true; G.tour.result = "out";
+    const r = TOUR_REWARDS[G.tour.round];
+    save.gold += r.gold; save.gems += r.gems;
+    persist();
+  }
 }
 
 export function stopBattle() {

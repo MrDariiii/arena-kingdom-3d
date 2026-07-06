@@ -19,7 +19,16 @@ export function loadSave() {
     if (!save.cards[id]) save.cards[id] = { level: 1, copies: 0 };
     save.cards[id].level = Math.max(1, Math.min(MAX_LEVEL, save.cards[id].level | 0 || 1));
     save.cards[id].copies = Math.max(0, save.cards[id].copies | 0);
+    save.cards[id].evo = !!save.cards[id].evo;
   }
+  // Migration: Meta-Progression (Kronen-Pass, Juwelen, Truhen, Skins, Emotes)
+  if (typeof save.gems !== "number") save.gems = 20;
+  if (typeof save.passXp !== "number") save.passXp = 0;
+  if (!Array.isArray(save.passClaimed)) save.passClaimed = [];
+  if (!Array.isArray(save.chests)) save.chests = [];
+  if (!Array.isArray(save.skinsOwned)) save.skinsOwned = [];
+  if (!save.skinSel || typeof save.skinSel !== "object") save.skinSel = {};
+  if (!Array.isArray(save.emotesOwned)) save.emotesOwned = ["thumbs", "lol", "cry", "angry"];
   // Alten Spielstand von "Arena Clash 3D" übernehmen, falls vorhanden
   try {
     const old = JSON.parse(localStorage.getItem("arenaClash2Save"));

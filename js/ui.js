@@ -8,6 +8,7 @@ import { validZone } from "./combat.js";
 import { flipView } from "./viewstate.js";
 import { netSend, NET } from "./net.js";
 import { sfx } from "./audio.js";
+import { EMOTES } from "./progression.js";
 
 const $ = id => document.getElementById(id);
 
@@ -15,11 +16,11 @@ export function renderHand() {
   const el = $("handRow");
   el.innerHTML = "";
   G.hand.forEach(id => {
-    const c = CARDS[id], lvl = save.cards[id].level;
+    const c = CARDS[id], lvl = save.cards[id].level, evo = save.cards[id].evo;
     const div = document.createElement("div");
-    div.className = "card" + (G.selectedCard === id ? " selected" : "");
+    div.className = "card" + (G.selectedCard === id ? " selected" : "") + (evo ? " evo" : "");
     div.dataset.id = id;
-    div.innerHTML = `<div class="cost">${c.cost}</div><div class="emoji">${c.icon}</div><div class="name">${c.name}</div><div class="clvl">Lvl ${lvl}</div>`;
+    div.innerHTML = `<div class="cost">${c.cost}</div><div class="emoji">${c.icon}</div><div class="name">${c.name}</div><div class="clvl">${evo ? "⭐ EVO" : "Lvl " + lvl}</div>`;
     div.addEventListener("pointerdown", e => {
       e.preventDefault();
       if (!G.battleRunning || G.pendingPlay) return;
@@ -84,13 +85,32 @@ export function showEmote(e, mine) {
 }
 
 export function wireEmotes() {
-  document.querySelectorAll(".emoteBtn").forEach(b => b.addEventListener("click", () => {
-    if (!G.battleActive) return;
-    showEmote(b.dataset.e, true);
-    if (G.mode === "host" || G.mode === "guest") netSend({ t: "emote", e: b.dataset.e });
-    else if (Math.random() < 0.4) setTimeout(() => showEmote(["👍", "😂", "😡"][Math.floor(Math.random() * 3)], false), 900);
-    void NET;
-  }));
+  const btn = document.getElementById("btnEmote");
+  const panel = document.getElementById("emotePanel");
+  btn.addEventListener("click", () => {
+    if (panel.classList.contains("hidden")) { renderEmotePanel(); panel.classList.remove("hidden"); }
+    else panel.classList.add("hidden");
+  });
+}
+
+function renderEmotePanel() {
+  const panel = document.getElementById("emotePanel");
+  panel.innerHTML = "";
+  EMOTES.filter(em => save.emotesOwned.includes(em.id)).forEach(em => {
+    const b = document.createElement("button");
+    b.className = "emoteBtn";
+    b.textContent = em.e;
+    b.title = em.name;
+    b.addEventListener("click", () => {
+      panel.classList.add("hidden");
+      if (!G.battleActive) return;
+      showEmote(em.e, true);
+      if (G.mode === "host" || G.mode === "guest") netSend({ t: "emote", e: em.e });
+      else if (Math.random() < 0.4) setTimeout(() => showEmote(["👍", "😂", "😡", "🐉🔥"][Math.floor(Math.random() * 4)], false), 900);
+    });
+    panel.appendChild(b);
+  });
+  void NET;
 }
 
 export function updateBattleHud(vs) {
@@ -115,10 +135,14 @@ export function showEndOverlay(result, info, rewards, isAiMode) {
   const titles = { win: "🏆 SIEG!", loss: "💀 NIEDERLAGE", draw: "🤝 UNENTSCHIEDEN" };
   $("endTitle").textContent = titles[result];
   $("endInfo").textContent = info || "";
-  $("endRewards").innerHTML =
-    `Belohnung: +${rewards.gold} 🪙` +
+  let html = `Belohnung: +${rewards.gold} 🪙` +
     rewards.cards.map(c => `<br>+${c.n}× ${c.icon} ${c.name}`).join("");
-  $("btnAgain").style.display = isAiMode ? "inline-block" : "none";
+  if (rewards.gems) html += `<br>+${rewards.gems} 💎 (3-Kronen-Bonus!)`;
+  if (rewards.xp) html += `<br>+${rewards.xp} Pass-XP` + (rewards.tiersUp ? ` · 🎖️ ${rewards.tiersUp} neue Pass-Stufe${rewards.tiersUp > 1 ? "n" : ""}!` : "");
+  if (rewards.chest) html += `<br>🪵 Holztruhe gefunden! (im Laden öffnen)`;
+  $("endRewards").innerHTML = html;
+  $("btnAgain").style.display = (isAiMode && !G.tourBattle) ? "inline-block" : "none";
+  $("btnTour").style.display = G.tourBattle ? "inline-block" : "none";
   $("endOverlay").classList.remove("hidden");
 }
 

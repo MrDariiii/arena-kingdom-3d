@@ -42,9 +42,13 @@ function wireChannel() {
   NET.dc.onopen = () => {
     NET.open = true;
     netUi.status("✅ Verbunden!");
-    const levels = {};
-    save.deck.forEach(id => levels[id] = save.cards[id].level);
-    netSend({ t: "hello", deck: save.deck, levels, name: save.name });
+    const levels = {}, evos = {}, skins = {};
+    save.deck.forEach(id => {
+      levels[id] = save.cards[id].level;
+      if (save.cards[id].evo) evos[id] = 1;
+      if (save.skinSel[id]) skins[id] = save.skinSel[id];
+    });
+    netSend({ t: "hello", deck: save.deck, levels, evos, skins, name: save.name });
   };
   NET.dc.onmessage = e => { try { handleNet(JSON.parse(e.data)); } catch (err) {} };
   NET.dc.onclose = () => handleDisconnect();
@@ -90,7 +94,11 @@ export async function joinWithOffer(code) {
 export function handleNet(msg) {
   switch (msg.t) {
     case "hello":
-      G.peerInfo = { deck: msg.deck, levels: msg.levels || {}, name: (msg.name || "Gegner").slice(0, 16) };
+      G.peerInfo = {
+        deck: msg.deck, levels: msg.levels || {},
+        evos: msg.evos || {}, skins: msg.skins || {},
+        name: (msg.name || "Gegner").slice(0, 16),
+      };
       if (NET.role === "host" && !G.battleActive) {
         netSend({ t: "start" });
         startBattle("host");
@@ -143,6 +151,7 @@ export function sendSnap() {
       h: Math.round(u.hp), m: u.maxHp,
       f: Math.round(u.face * 100), st: stateIndex(u.state),
       d: u.deploy > 0 ? 1 : 0, sl: u.slow > 0 ? 1 : 0,
+      ev: u.evo ? 1 : 0, sk: u.skin || 0,
     })),
     tw: G.towers.map(t => ({ h: Math.round(t.hp), m: t.maxHp, a: t.active ? 1 : 0 })),
     pr: G.projectiles.map(p => [Math.round(p.x), Math.round(p.y), Math.max(0, PROJ_KINDS.indexOf(p.kind))]),

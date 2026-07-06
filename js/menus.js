@@ -2,10 +2,12 @@
 import { UP_COPIES, UP_GOLD, MAX_LEVEL } from "./constants.js";
 import { CARDS, ALL_CARDS } from "./cards.js";
 import { save, persist, avgLevel } from "./saveSystem.js";
-import { G, startBattle, stopBattle, finishBattle } from "./gameState.js";
+import { G, startBattle, stopBattle, finishBattle, newTournament, TOUR_REWARDS } from "./gameState.js";
 import { createHostOffer, acceptAnswer, joinWithOffer, closeNet, netUi, netSend } from "./net.js";
 import { sfx, applySettings } from "./audio.js";
 import { showEmote, showToast, hideEndOverlay } from "./ui.js";
+import { PASS_TIERS, PASS_XP_PER_TIER, passTierReached, claimTier, EMOTES, buyEmote, ownsEmote, CHEST_INFO, openChest, buyChest, EVO_GOLD, EVO_GEMS, canEvolve, evolve } from "./progression.js";
+import { SKINS, ownsSkin, buySkin, equipSkin, equippedSkin } from "./skins.js";
 
 const $ = id => document.getElementById(id);
 
@@ -13,10 +15,18 @@ export function showScreen(id) {
   document.querySelectorAll(".screen").forEach(s => s.classList.toggle("active", s.id === "screen-" + id));
   if (id === "menu") {
     $("menuGold").textContent = save.gold;
+    $("menuGems").textContent = save.gems;
     $("nameInput").value = save.name;
+    const reached = passTierReached();
+    const claimable = PASS_TIERS.filter((t, i) => i < reached && !save.passClaimed.includes(i)).length;
+    $("passBadge").style.display = claimable ? "inline-block" : "none";
+    $("passBadge").textContent = claimable;
     updateSoundButtons();
   }
   if (id === "deck") renderDeckScreen();
+  if (id === "pass") renderPassScreen();
+  if (id === "shop") renderShopScreen();
+  if (id === "tour") renderTourScreen();
   if (id === "battle") setTimeout(() => G.hooks.onResize && G.hooks.onResize(), 0);
 }
 
@@ -58,10 +68,12 @@ export function renderDeckScreen() {
     const canUp = st.level < MAX_LEVEL;
     const need = canUp ? UP_COPIES[st.level] : 0, cost = canUp ? UP_GOLD[st.level] : 0;
     const affordable = canUp && st.copies >= need && save.gold >= cost;
+    if (st.evo) d.classList.add("evo");
     d.innerHTML =
       `<div class="cost">${c.cost}</div><div class="emoji">${c.icon}</div><div class="name">${c.name}</div>` +
-      `<div class="lvl">Lvl ${st.level}${canUp ? ` · ${st.copies}/${need}` : " · MAX"}</div>` +
-      (canUp ? `<button class="upBtn" ${affordable ? "" : "disabled"}>⬆ ${cost} 🪙</button>` : "");
+      `<div class="lvl">${st.evo ? "⭐ EVO" : "Lvl " + st.level}${canUp ? ` · ${st.copies}/${need}` : st.evo ? "" : " · MAX"}</div>` +
+      (canUp ? `<button class="upBtn" ${affordable ? "" : "disabled"}>⬆ ${cost} 🪙</button>`
+        : !st.evo ? `<button class="upBtn evoBtn" ${canEvolve(id) ? "" : "disabled"}>⭐ EVO ${EVO_GOLD}🪙+${EVO_GEMS}💎</button>` : "");
     d.addEventListener("click", () => {
       if (inDeck) { showDeckHint("Ist schon im Deck"); return; }
       deckSelection = deckSelection === id ? null : id;
@@ -70,6 +82,10 @@ export function renderDeckScreen() {
     const up = d.querySelector(".upBtn");
     if (up) up.addEventListener("click", e => {
       e.stopPropagation();
+      if (up.classList.contains("evoBtn")) {
+        if (evolve(id)) { sfx.victory(); renderDeckScreen(); }
+        return;
+      }
       if (!affordable) return;
       st.copies -= need; save.gold -= cost; st.level++;
       persist(); renderDeckScreen(); sfx.victory();
@@ -77,6 +93,155 @@ export function renderDeckScreen() {
     coll.appendChild(d);
   });
 }
+// ---------- Kronen-Pass ----------
+function renderPassScreen() {
+  $("passGems").textContent = save.gems;
+  const reached = passTierReached();
+  const pct = Math.min(100, (save.passXp / (PASS_TIERS.length * PASS_XP_PER_TIER)) * 100);
+  $("passProgress").style.width = pct + "%";
+  $("passXpText").textContent = `${save.passXp} XP · Stufe ${reached} / ${PASS_TIERS.length}`;
+  const list = $("passTiers");
+  list.innerHTML = "";
+  PASS_TIERS.forEach((t, i) => {
+    const claimed = save.passClaimed.includes(i);
+    const unlocked = i < reached;
+    const row = document.createElement("div");
+    row.className = "tierRow" + (claimed ? " claimed" : unlocked ? " open" : "");
+    row.innerHTML = `<div class="tierNum">${i + 1}</div><div class="tierLabel">${t.label}</div>` +
+      (claimed ? `<div class="tierState">✅</div>`
+        : unlocked ? `<button class="netBtn tierClaim">Abholen</button>`
+        : `<div class="tierState">🔒 ${(i + 1) * PASS_XP_PER_TIER} XP</div>`);
+    const btn = row.querySelector(".tierClaim");
+    if (btn) btn.addEventListener("click", () => {
+      const got = claimTier(i);
+      if (got) { sfx.victory(); showScreen("pass"); }
+    });
+    list.appendChild(row);
+  });
+}
+
+// ---------- Juwelen-Laden ----------
+function renderShopScreen() {
+  $("shopGems").textContent = save.gems;
+  $("shopGold").textContent = save.gold;
+
+  // Truhen-Inventar + Kauf
+  const inv = $("chestInv");
+  inv.innerHTML = "";
+  if (!save.chests.length) inv.innerHTML = `<div class="hint" style="margin:4px">Keine Truhen – gewinne Kämpfe oder kaufe eine!</div>`;
+  save.chests.forEach((type, i) => {
+    const info = CHEST_INFO[type];
+    const b = document.createElement("button");
+    b.className = "netBtn";
+    b.textContent = `${info.icon} ${info.name} öffnen`;
+    b.addEventListener("click", () => {
+      const got = openChest(i);
+      if (got) showChestResult(got);
+    });
+    inv.appendChild(b);
+  });
+  const buyBtn = document.createElement("button");
+  buyBtn.className = "netBtn";
+  buyBtn.textContent = `🧰 Goldtruhe kaufen (${CHEST_INFO.gold.buyCost} 💎)`;
+  buyBtn.disabled = save.gems < CHEST_INFO.gold.buyCost;
+  buyBtn.addEventListener("click", () => { if (buyChest("gold")) { sfx.ui(); renderShopScreen(); } });
+  inv.appendChild(buyBtn);
+
+  // Skins
+  const sg = $("shopSkins");
+  sg.innerHTML = "";
+  SKINS.forEach(s => {
+    const owned = ownsSkin(s.id);
+    const equipped = equippedSkin(s.card) === s.id;
+    const d = document.createElement("div");
+    d.className = "ctile" + (equipped ? " selected" : "");
+    d.innerHTML = `<div class="emoji">${s.icon}</div><div class="name">${s.name}</div><div class="lvl">${s.desc}</div>` +
+      (owned
+        ? `<button class="upBtn">${equipped ? "✅ Ausgerüstet" : "Ausrüsten"}</button>`
+        : `<button class="upBtn" ${save.gems < s.cost ? "disabled" : ""}>💎 ${s.cost}</button>`);
+    d.querySelector(".upBtn").addEventListener("click", () => {
+      if (owned) { equipSkin(s.card, equipped ? null : s.id); sfx.ui(); }
+      else if (buySkin(s.id)) { equipSkin(s.card, s.id); sfx.victory(); }
+      renderShopScreen();
+    });
+    sg.appendChild(d);
+  });
+
+  // Emotes
+  const eg = $("shopEmotes");
+  eg.innerHTML = "";
+  EMOTES.filter(em => !em.base).forEach(em => {
+    const owned = ownsEmote(em.id);
+    const d = document.createElement("div");
+    d.className = "ctile";
+    d.innerHTML = `<div class="emoji">${em.e}</div><div class="name">${em.name}</div>` +
+      (owned ? `<div class="lvl">✅ Freigeschaltet</div>`
+        : em.passOnly ? `<div class="lvl">🎖️ Pass Stufe 20</div>`
+        : `<button class="upBtn" ${save.gems < em.cost ? "disabled" : ""}>💎 ${em.cost}</button>`);
+    const btn = d.querySelector(".upBtn");
+    if (btn) btn.addEventListener("click", () => { if (buyEmote(em.id)) { sfx.victory(); renderShopScreen(); } });
+    eg.appendChild(d);
+  });
+}
+
+function showChestResult(got) {
+  const info = CHEST_INFO[got.type];
+  $("chestTitle").textContent = `${info.icon} ${info.name} geöffnet!`;
+  $("chestContent").innerHTML =
+    `+${got.gold} 🪙` +
+    (got.gems ? `<br>+${got.gems} 💎` : "") +
+    got.cards.map(k => `<br>+${k.n}× ${CARDS[k.id].icon} ${CARDS[k.id].name}`).join("");
+  $("chestOverlay").classList.remove("hidden");
+  sfx.victory();
+}
+
+// ---------- Turnier (Königspokal) ----------
+const ROUND_NAMES = ["Viertelfinale", "Halbfinale", "Finale"];
+function renderTourScreen() {
+  $("tourGems").textContent = save.gems;
+  const body = $("tourBody");
+  body.innerHTML = "";
+  if (!G.tour) {
+    body.innerHTML = `<div class="hint" style="text-align:center;font-size:14px;margin:20px">
+      Besiege 3 immer stärkere Gegner in Folge und gewinne den Königspokal!<br><br>
+      🏆 Turniersieg: ${TOUR_REWARDS[3].gold} 🪙 + ${TOUR_REWARDS[3].gems} 💎 + Magietruhe ✨</div>`;
+    const b = document.createElement("button");
+    b.className = "bigBtn";
+    b.textContent = "🏆 Turnier starten";
+    b.addEventListener("click", () => { newTournament(); renderTourScreen(); });
+    body.appendChild(b);
+    return;
+  }
+  const t = G.tour;
+  ROUND_NAMES.forEach((rn, i) => {
+    const row = document.createElement("div");
+    row.className = "tierRow" + (i < t.round ? " claimed" : i === t.round && !t.done ? " open" : "");
+    const state = i < t.round ? "✅ besiegt" : (i === t.round && !t.done) ? "⚔️ als Nächstes" : t.done ? "–" : "🔒";
+    row.innerHTML = `<div class="tierNum">${i + 1}</div><div class="tierLabel">${rn}: <b>${t.opponents[i]}</b></div><div class="tierState">${state}</div>`;
+    body.appendChild(row);
+  });
+  if (t.done) {
+    const msg = document.createElement("div");
+    msg.className = "hint";
+    msg.style.cssText = "text-align:center;font-size:15px;color:#ffd54a;margin:14px";
+    msg.innerHTML = t.result === "champion"
+      ? `🏆 <b>TURNIERSIEG!</b><br>+${TOUR_REWARDS[3].gold} 🪙 · +${TOUR_REWARDS[3].gems} 💎 · Magietruhe ✨ (im Laden öffnen)`
+      : `Ausgeschieden in Runde ${t.round + 1}.<br>Trostpreis: +${TOUR_REWARDS[t.round].gold} 🪙` + (TOUR_REWARDS[t.round].gems ? ` · +${TOUR_REWARDS[t.round].gems} 💎` : "");
+    body.appendChild(msg);
+    const b = document.createElement("button");
+    b.className = "bigBtn";
+    b.textContent = "🔄 Neues Turnier";
+    b.addEventListener("click", () => { newTournament(); renderTourScreen(); });
+    body.appendChild(b);
+  } else {
+    const b = document.createElement("button");
+    b.className = "bigBtn";
+    b.textContent = `⚔️ ${ROUND_NAMES[t.round]} gegen ${t.opponents[t.round]}`;
+    b.addEventListener("click", () => { G.tourBattle = true; startBattle("ai"); });
+    body.appendChild(b);
+  }
+}
+
 let deckHintT = null;
 function showDeckHint(msg) {
   const el = $("avgElixir");
@@ -90,7 +255,12 @@ export function wireMenus() {
   document.querySelectorAll("[data-back]").forEach(b => b.addEventListener("click", () => { closeNet(); showScreen("menu"); }));
   $("btnDeck").addEventListener("click", () => showScreen("deck"));
   $("btnOnline").addEventListener("click", () => showScreen("online"));
-  $("btnBattleAI").addEventListener("click", () => startBattle("ai"));
+  $("btnBattleAI").addEventListener("click", () => { G.tourBattle = false; startBattle("ai"); });
+  $("btnPass").addEventListener("click", () => showScreen("pass"));
+  $("btnShop").addEventListener("click", () => showScreen("shop"));
+  $("btnTournament").addEventListener("click", () => showScreen("tour"));
+  $("chestOk").addEventListener("click", () => { $("chestOverlay").classList.add("hidden"); renderShopScreen(); });
+  $("btnTour").addEventListener("click", () => { hideEndOverlay(); G.battleActive = false; showScreen("tour"); });
 
   $("nameInput").addEventListener("change", () => {
     save.name = ($("nameInput").value.trim() || "Spieler").slice(0, 16);

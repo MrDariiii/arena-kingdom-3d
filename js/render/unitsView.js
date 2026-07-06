@@ -16,7 +16,7 @@ export function createUnitsView(scene) {
 
   function makeEntry(view) {
     const g = new THREE.Group();
-    const model = buildUnitModel(view.model, view.mine);
+    const model = buildUnitModel(view.model, view.mine, view.skin);
     g.add(model);
 
     const rig = model.userData.rig || { height: 2 };
@@ -44,10 +44,22 @@ export function createUnitsView(scene) {
     bar.sprite.position.y = rig.height + (view.flying ? FLY_H : 0) + 0.55;
     g.add(bar.sprite);
 
+    // Evolution: pulsierender Goldring + regelmäßige Goldfunken
+    let evoRing = null;
+    if (view.evo) {
+      evoRing = new THREE.Mesh(
+        new THREE.RingGeometry(r * 1.45, r * 1.7, 22),
+        new THREE.MeshBasicMaterial({ color: 0xffd54a, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })
+      );
+      evoRing.rotation.x = -Math.PI / 2;
+      evoRing.position.y = 0.08;
+      g.add(evoRing);
+    }
+
     g.position.set(simToWorldX(view.x), 0, simToWorldZ(view.y));
     group.add(g);
     particles.dust(g.position.x, g.position.z);
-    return { g, model, bar, ring, rig };
+    return { g, model, bar, ring, rig, evoRing, sparkleT: 0 };
   }
 
   return {
@@ -76,6 +88,15 @@ export function createUnitsView(scene) {
         e.model.rotation.y = Math.atan2(Math.cos(v.face), Math.sin(v.face));
         e.bar.set(v.ratio, v.mine);
         e.ring.material.color.setHex(v.slow ? 0x7ee9ff : (v.mine ? COLOR_MINE : COLOR_THEIRS));
+        if (e.evoRing) {
+          e.evoRing.material.opacity = 0.55 + Math.sin(time * 5 + v.uid) * 0.35;
+          e.evoRing.rotation.z = time * 0.8;
+          e.sparkleT -= dt;
+          if (e.sparkleT <= 0) {
+            e.sparkleT = 0.5 + Math.random() * 0.3;
+            particles.evoSparkle(e.g.position.x, e.g.position.z);
+          }
+        }
         animateUnit(e.model, v, time);
       }
       // Verschwundene Einheiten -> Sterbe-Animation

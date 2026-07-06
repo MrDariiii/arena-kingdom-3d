@@ -27,6 +27,7 @@ export function buildViewState() {
           mine: (u.s === 1) === (G.mySide === "enemy"),
           ratio: u.m ? u.h / u.m : 1, flying: c ? c.flying : false,
           deploy: !!u.d, slow: !!u.sl,
+          evo: !!u.ev, skin: u.sk || null,
         };
       }),
       towers: TOWER_DEFS.map((d, i) => ({
@@ -48,6 +49,7 @@ export function buildViewState() {
       face: u.face, state: u.state,
       mine: u.side === G.mySide, ratio: u.hp / u.maxHp, flying: u.flying,
       deploy: u.deploy > 0, slow: u.slow > 0,
+      evo: !!u.evo, skin: u.skin || null,
     })),
     towers: G.towers.map(t => ({
       kind: t.kind, x: t.x, y: t.y, radius: t.radius, mine: t.side === G.mySide,

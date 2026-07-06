@@ -3,14 +3,29 @@ import { W } from "./constants.js";
 import { CARDS } from "./cards.js";
 import { levelMult } from "./constants.js";
 import { G, levelFor } from "./gameState.js";
+import { save } from "./saveSystem.js";
 import { sfx } from "./audio.js";
 import { S } from "./unitStates.js";
+
+// Evolution & Skin des Kartenbesitzers ermitteln (lokal / Gast via hello / KI)
+function evoFor(side, cardId) {
+  if (side === G.mySide || (G.mode !== "guest" && side === "player")) return !!save.cards[cardId].evo;
+  if (G.mode === "host") return !!(G.peerInfo && G.peerInfo.evos && G.peerInfo.evos[cardId]);
+  return false;
+}
+function skinFor(side, cardId) {
+  if (side === G.mySide || (G.mode !== "guest" && side === "player")) return save.skinSel[cardId] || null;
+  if (G.mode === "host") return (G.peerInfo && G.peerInfo.skins && G.peerInfo.skins[cardId]) || null;
+  return null;
+}
 
 export function playCard(side, cardId, x, y) {
   const c = CARDS[cardId];
   if (!c || G.elixir[side] < c.cost) return false;
   G.elixir[side] -= c.cost;
-  const mult = levelMult(levelFor(side, cardId));
+  const evo = evoFor(side, cardId);
+  const skin = skinFor(side, cardId);
+  const mult = levelMult(levelFor(side, cardId)) * (evo ? 1.15 : 1);
 
   if (c.type === "spell") {
     G.effects.push({ kind: "spellTarget", spell: cardId, x, y, r: c.spellRadius, t: 0.55, side, dmg: Math.round(c.dmg * mult) });
@@ -23,7 +38,9 @@ export function playCard(side, cardId, x, y) {
         x: Math.min(W - 20, Math.max(20, x + off)),
         y: Math.min(760 - 20, Math.max(20, y + (c.count > 2 && i === 1 ? -18 : 0))),
         hp: Math.round(c.hp * mult), maxHp: Math.round(c.hp * mult),
-        dmg: Math.round(c.dmg * mult), rate: c.rate, range: c.range, speed: c.speed,
+        dmg: Math.round(c.dmg * mult), rate: c.rate, range: c.range,
+        speed: c.speed * (evo ? 1.05 : 1),
+        evo, skin,
         flying: c.flying, hitsAir: c.hitsAir, radius: c.radius,
         splash: c.splash || 0, buildingsOnly: !!c.buildingsOnly, slowOnHit: !!c.slowOnHit,
         projKind: c.projKind || "bolt",
