@@ -11,6 +11,8 @@ import { SKINS, ownsSkin, buySkin, equipSkin, equippedSkin } from "./skins.js";
 import { RARITIES } from "./cards.js";
 import { cardArtHtml } from "./ui.js";
 import { getPortrait } from "./render/portraits.js";
+import { ARENAS, arenaForTrophies } from "./arenas.js";
+import { QUEST_DEFS, refreshQuests, claimQuest } from "./progression.js";
 
 const $ = id => document.getElementById(id);
 
@@ -19,6 +21,8 @@ export function showScreen(id) {
   if (id === "menu") {
     $("menuGold").textContent = save.gold;
     $("menuGems").textContent = save.gems;
+    $("menuTrophies").textContent = save.trophies;
+    $("menuArenaName").textContent = arenaForTrophies(save.trophies).name;
     $("nameInput").value = save.name;
     const reached = passTierReached();
     const claimable = PASS_TIERS.filter((t, i) => i < reached && !save.passClaimed.includes(i)).length;
@@ -30,6 +34,7 @@ export function showScreen(id) {
   if (id === "pass") renderPassScreen();
   if (id === "shop") renderShopScreen();
   if (id === "tour") renderTourScreen();
+  if (id === "arenas") renderArenaScreen();
   if (id === "battle") setTimeout(() => G.hooks.onResize && G.hooks.onResize(), 0);
 }
 
@@ -98,8 +103,29 @@ export function renderDeckScreen() {
     coll.appendChild(d);
   });
 }
+// ---------- Arenen-Übersicht ----------
+const hexCol = c => "#" + c.toString(16).padStart(6, "0");
+function renderArenaScreen() {
+  $("arenaTrophies").textContent = save.trophies;
+  const current = arenaForTrophies(save.trophies);
+  const body = $("arenaList");
+  body.innerHTML = "";
+  ARENAS.forEach(a => {
+    const unlocked = save.trophies >= a.minTrophies;
+    const row = document.createElement("div");
+    row.className = "tierRow" + (a.id === current.id ? " open" : unlocked ? "" : " claimed");
+    const sw = `<span class="swatch" style="background:${hexCol(a.theme.groundA)}"></span>` +
+               `<span class="swatch" style="background:${hexCol(a.theme.water)}"></span>` +
+               `<span class="swatch" style="background:${a.theme.sky[3]}"></span>`;
+    const state = a.id === current.id ? "⚔️ Aktiv" : unlocked ? "✅ Frei" : `🔒 ${a.minTrophies} 🏆`;
+    row.innerHTML = `<div class="tierNum">${a.id}</div><div class="tierLabel"><b>${a.name}</b> ${sw}</div><div class="tierState">${state}</div>`;
+    body.appendChild(row);
+  });
+}
+
 // ---------- Kronen-Pass ----------
 function renderPassScreen() {
+  renderQuests();
   $("passGems").textContent = save.gems;
   const reached = passTierReached();
   const pct = Math.min(100, (save.passXp / (PASS_TIERS.length * PASS_XP_PER_TIER)) * 100);
@@ -249,6 +275,27 @@ function renderTourScreen() {
   }
 }
 
+// ---------- Tägliche Quests (im Pass-Screen) ----------
+function renderQuests() {
+  refreshQuests();
+  const list = $("questList");
+  list.innerHTML = "";
+  QUEST_DEFS.forEach(def => {
+    const q = save.quests.find(x => x.id === def.id);
+    if (!q) return;
+    const done = q.p >= def.target;
+    const row = document.createElement("div");
+    row.className = "tierRow" + (q.claimed ? " claimed" : done ? " open" : "");
+    row.innerHTML = `<div class="tierLabel">${def.name}<br><span style="font-size:11px;color:#b9a8ff">${q.p}/${def.target} · ${def.gold} 🪙 + ${def.xp} XP</span></div>` +
+      (q.claimed ? `<div class="tierState">✅</div>`
+        : done ? `<button class="netBtn questClaim">Abholen</button>`
+        : `<div class="tierState">${q.p}/${def.target}</div>`);
+    const btn = row.querySelector(".questClaim");
+    if (btn) btn.addEventListener("click", () => { if (claimQuest(def.id)) { sfx.victory(); renderPassScreen(); } });
+    list.appendChild(row);
+  });
+}
+
 let deckHintT = null;
 function showDeckHint(msg) {
   const el = $("avgElixir");
@@ -265,6 +312,7 @@ export function wireMenus() {
   $("btnBattleAI").addEventListener("click", () => { G.tourBattle = false; startBattle("ai"); });
   $("btnPass").addEventListener("click", () => showScreen("pass"));
   $("btnShop").addEventListener("click", () => showScreen("shop"));
+  $("btnArenas").addEventListener("click", () => showScreen("arenas"));
   $("btnTournament").addEventListener("click", () => showScreen("tour"));
   $("chestOk").addEventListener("click", () => { $("chestOverlay").classList.add("hidden"); renderShopScreen(); });
   $("btnTour").addEventListener("click", () => { hideEndOverlay(); G.battleActive = false; showScreen("tour"); });

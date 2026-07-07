@@ -113,13 +113,71 @@ export const CHEST_INFO = {
 };
 const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 
-// Nach JEDEM Sieg: garantierte Truhe – Seltenheit ausgewürfelt
-export function rollWinChest() {
+// Nach JEDEM Sieg: garantierte Truhe – bessere Chancen in höheren Arenen
+// Arena 1:  3% Legendär / 12% Magie / 28% Gold / 57% Holz
+// Arena 10: 10% Legendär / 25% Magie / 35% Gold / 30% Holz
+export function rollWinChest(arenaId = 1) {
+  const t = (Math.min(10, Math.max(1, arenaId)) - 1) / 9;
+  const pLegend = 0.03 + t * 0.07;
+  const pMagic = 0.12 + t * 0.13;
+  const pGold = 0.28 + t * 0.07;
   const r = Math.random();
-  if (r < 0.03) return "legend";   //  3 % Legendär
-  if (r < 0.15) return "magic";    // 12 % Episch
-  if (r < 0.45) return "gold";     // 30 % Selten
-  return "wood";                   // 55 % Häufig
+  if (r < pLegend) return "legend";
+  if (r < pLegend + pMagic) return "magic";
+  if (r < pLegend + pMagic + pGold) return "gold";
+  return "wood";
+}
+
+// ---------- Trophäen & Arena-Aufstieg ----------
+// Sieg +10, Niederlage -5 (nie unter 0), Unentschieden +2
+export function changeTrophies(result) {
+  const delta = result === "win" ? 10 : result === "loss" ? -5 : 2;
+  save.trophies = Math.max(0, save.trophies + delta);
+  save.peakTrophies = Math.max(save.peakTrophies, save.trophies);
+  persist();
+  return delta;
+}
+
+// ---------- Tägliche Quests ----------
+export const QUEST_DEFS = [
+  { id: "win2",    name: "Gewinne 2 Kämpfe",   type: "win",    target: 2, gold: 60, xp: 20 },
+  { id: "play4",   name: "Spiele 4 Kämpfe",    type: "play",   target: 4, gold: 40, xp: 20 },
+  { id: "crowns5", name: "Sammle 5 Kronen",    type: "crowns", target: 5, gold: 80, xp: 20 },
+  { id: "chest1",  name: "Öffne 1 Truhe",      type: "chest",  target: 1, gold: 50, xp: 20 },
+];
+
+export function refreshQuests() {
+  const today = new Date().toISOString().slice(0, 10);
+  if (save.questDate !== today || save.quests.length !== QUEST_DEFS.length) {
+    save.questDate = today;
+    save.quests = QUEST_DEFS.map(q => ({ id: q.id, p: 0, claimed: false }));
+    persist();
+  }
+}
+
+export function questEvent(type, n = 1) {
+  refreshQuests();
+  let changed = false;
+  for (const q of save.quests) {
+    const def = QUEST_DEFS.find(d => d.id === q.id);
+    if (def && def.type === type && !q.claimed && q.p < def.target) {
+      q.p = Math.min(def.target, q.p + n);
+      changed = true;
+    }
+  }
+  if (changed) persist();
+}
+
+export function claimQuest(id) {
+  refreshQuests();
+  const q = save.quests.find(x => x.id === id);
+  const def = QUEST_DEFS.find(d => d.id === id);
+  if (!q || !def || q.claimed || q.p < def.target) return false;
+  q.claimed = true;
+  save.gold += def.gold;
+  addPassXp(def.xp);
+  persist();
+  return true;
 }
 
 export function rollChest(type) {
@@ -156,6 +214,7 @@ export function openChest(index) {
   save.gems += c.gems;
   c.cards.forEach(k => save.cards[k.id].copies += k.n);
   persist();
+  questEvent("chest");
   return { type, ...c };
 }
 

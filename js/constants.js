@@ -26,10 +26,10 @@ export const TOWER_DEFS = [
   { side: "player", kind: "king",  x: W / 2,      y: H - 58 },
 ];
 
-// Upgrade-Tabellen: Index = aktuelles Level -> nächstes Level
-export const UP_COPIES = [0, 10, 20, 35, 50];
-export const UP_GOLD = [0, 100, 250, 600, 1500];
-export const MAX_LEVEL = 5;
+// Upgrade-Tabellen: Index = aktuelles Level -> nächstes Level (Level 1-7)
+export const UP_COPIES = [0, 10, 20, 35, 50, 80, 120];
+export const UP_GOLD = [0, 100, 250, 600, 1500, 3000, 6000];
+export const MAX_LEVEL = 7;
 export const levelMult = l => 1 + 0.10 * (l - 1);
 
 // Projektil-Arten (Index wird im Netzwerk-Snapshot übertragen)

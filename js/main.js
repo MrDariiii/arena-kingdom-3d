@@ -4,7 +4,8 @@ import { loadSave, save } from "./saveSystem.js";
 import { update } from "./combat.js";
 import { buildViewState } from "./viewstate.js";
 import { netSend, sendSnap, NET, handleNet } from "./net.js";
-import { initScene, startBattleScene, syncScene, resizeScene, sceneReady } from "./render/scene.js";
+import { initScene, startBattleScene, syncScene, resizeScene, sceneReady, applyArenaTheme } from "./render/scene.js";
+import { arenaForTrophies } from "./arenas.js";
 import { init2D, draw2D, resize2D, has2D } from "./fallback2d.js";
 import { renderHand, onArenaTap, showToast, updateBattleHud, showEndOverlay, wireEmotes } from "./ui.js";
 import { wireMenus, showScreen } from "./menus.js";
@@ -43,7 +44,10 @@ G.hooks.onBattleStart = () => {
   document.getElementById("endOverlay").classList.add("hidden");
   showScreen("battle");
   initRenderer();
-  if (use3D && sceneReady()) startBattleScene(buildViewState());
+  if (use3D && sceneReady()) {
+    startBattleScene(buildViewState());
+    applyArenaTheme(arenaForTrophies(save.trophies).theme);
+  }
   renderHand();
 };
 G.hooks.onBattleEnd = (result, info, rewards) => {
@@ -110,3 +114,4 @@ requestAnimationFrame(frame);
 window.AK = { G, save, update, buildViewState, startBattle, NET, handleNet, CARDS, sceneReady, initRenderer, resizeScene };
 import("./progression.js").then(m => { window.AK.prog = m; });
 import("./skins.js").then(m => { window.AK.skins = m; });
+import("./arenas.js").then(m => { window.AK.arenas = m; });

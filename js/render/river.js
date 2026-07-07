@@ -4,11 +4,12 @@ import { W, WS, RIVER_HALF } from "../constants.js";
 
 const AW = W * WS;
 
-function waterTexture() {
-  const cv = document.createElement("canvas");
-  cv.width = 256; cv.height = 64;
-  const c = cv.getContext("2d");
-  c.fillStyle = "#2f7ec4"; c.fillRect(0, 0, 256, 64);
+const hex = c => "#" + c.toString(16).padStart(6, "0");
+let waterCanvas = null, waterTex = null;
+
+function drawWater(theme) {
+  const c = waterCanvas.getContext("2d");
+  c.fillStyle = hex(theme.water); c.fillRect(0, 0, 256, 64);
   // Wellenstreifen
   for (let i = 0; i < 22; i++) {
     const y = Math.random() * 64;
@@ -21,19 +22,26 @@ function waterTexture() {
   }
   // Helle Reflexionsflecken
   for (let i = 0; i < 14; i++) {
-    c.fillStyle = "rgba(190,230,255,0.25)";
+    c.fillStyle = "rgba(255,255,255,0.22)";
     c.beginPath();
     c.ellipse(Math.random() * 256, Math.random() * 64, 6 + Math.random() * 12, 2, 0, 0, Math.PI * 2);
     c.fill();
   }
-  const tex = new THREE.CanvasTexture(cv);
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(3, 1);
-  return tex;
+  if (waterTex) waterTex.needsUpdate = true;
 }
 
-export function buildRiver(scene) {
-  const tex = waterTexture();
+function waterTexture(theme) {
+  waterCanvas = document.createElement("canvas");
+  waterCanvas.width = 256; waterCanvas.height = 64;
+  waterTex = new THREE.CanvasTexture(waterCanvas);
+  waterTex.wrapS = waterTex.wrapT = THREE.RepeatWrapping;
+  waterTex.repeat.set(3, 1);
+  drawWater(theme);
+  return waterTex;
+}
+
+export function buildRiver(scene, theme) {
+  const tex = waterTexture(theme);
   const water = new THREE.Mesh(
     new THREE.PlaneGeometry(AW, RIVER_HALF * 2 * WS),
     new THREE.MeshLambertMaterial({ map: tex, transparent: true, opacity: 0.88 })
@@ -43,16 +51,17 @@ export function buildRiver(scene) {
   scene.add(water);
 
   // Flussbett (dunkler, unter dem Wasser)
+  const bedMat = new THREE.MeshLambertMaterial({ color: theme.bed });
   const bed = new THREE.Mesh(
     new THREE.PlaneGeometry(AW, RIVER_HALF * 2 * WS + 0.6),
-    new THREE.MeshLambertMaterial({ color: 0x1d4e7d })
+    bedMat
   );
   bed.rotation.x = -Math.PI / 2;
   bed.position.y = 0.02;
   scene.add(bed);
 
   // Schaumkanten
-  const foamMat = new THREE.MeshBasicMaterial({ color: 0xdff3ff, transparent: true, opacity: 0.65 });
+  const foamMat = new THREE.MeshBasicMaterial({ color: theme.foam, transparent: true, opacity: 0.65 });
   for (const s of [-1, 1]) {
     const foam = new THREE.Mesh(new THREE.PlaneGeometry(AW, 0.22), foamMat);
     foam.rotation.x = -Math.PI / 2;
@@ -86,6 +95,11 @@ export function buildRiver(scene) {
       water.material.opacity = 0.84 + Math.sin(t * 1.7) * 0.05;
       foamMat.opacity = 0.5 + Math.sin(t * 2.3) * 0.15;
       pads.forEach((p, i) => { p.position.y = 0.12 + Math.sin(t * 1.4 + i * 2) * 0.03; });
+    },
+    retheme(theme2) {
+      drawWater(theme2);
+      bedMat.color.setHex(theme2.bed);
+      foamMat.color.setHex(theme2.foam);
     },
   };
 }

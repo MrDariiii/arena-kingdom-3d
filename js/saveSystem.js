@@ -29,6 +29,11 @@ export function loadSave() {
   if (!Array.isArray(save.skinsOwned)) save.skinsOwned = [];
   if (!save.skinSel || typeof save.skinSel !== "object") save.skinSel = {};
   if (!Array.isArray(save.emotesOwned)) save.emotesOwned = ["thumbs", "lol", "cry", "angry"];
+  // Migration: Trophäen, Arenen, tägliche Quests
+  if (typeof save.trophies !== "number") save.trophies = 0;
+  if (typeof save.peakTrophies !== "number") save.peakTrophies = save.trophies;
+  if (typeof save.questDate !== "string") save.questDate = "";
+  if (!Array.isArray(save.quests)) save.quests = [];
   // Alten Spielstand von "Arena Clash 3D" übernehmen, falls vorhanden
   try {
     const old = JSON.parse(localStorage.getItem("arenaClash2Save"));

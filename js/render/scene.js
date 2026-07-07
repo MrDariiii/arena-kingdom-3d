@@ -11,6 +11,7 @@ import { createTowersView } from "./towers.js";
 import { createUnitsView } from "./unitsView.js";
 import { createEffectsView } from "./effects.js";
 import { initParticles, particles } from "./particles.js";
+import { ARENAS } from "../arenas.js";
 
 let R = null;
 
@@ -30,9 +31,10 @@ export function initScene(container, onTapSim) {
   });
 
   setupLighting(scene);
-  const env = setupEnvironment(scene);
-  const terrain = buildTerrain(scene);
-  const river = buildRiver(scene);
+  const defaultTheme = ARENAS[0].theme;
+  const env = setupEnvironment(scene, defaultTheme);
+  const terrain = buildTerrain(scene, defaultTheme);
+  const river = buildRiver(scene, defaultTheme);
   buildBridges(scene);
   initParticles(scene);
 
@@ -87,3 +89,13 @@ export function resizeScene() {
 }
 
 export function sceneReady() { return !!R; }
+
+// Arena-Theme anwenden (färbt Boden, Fluss, Himmel und Nebel um)
+export function applyArenaTheme(theme) {
+  if (!R || !theme) return;
+  if (R.themeApplied === theme) return;
+  R.themeApplied = theme;
+  R.terrain.retheme(theme);
+  R.river.retheme(theme);
+  R.env.retheme(theme);
+}

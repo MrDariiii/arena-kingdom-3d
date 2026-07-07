@@ -6,27 +6,29 @@ import { seededRandom } from "../helper.js";
 
 const AW = W * WS, AH = H * WS; // Arena-Weltgröße
 
-function grassTexture() {
-  const cv = document.createElement("canvas");
-  cv.width = 256; cv.height = 360;
-  const c = cv.getContext("2d");
-  c.fillStyle = "#79c24d"; c.fillRect(0, 0, 256, 180);
-  c.fillStyle = "#8ace5c"; c.fillRect(0, 180, 256, 180);
+const hex = c => "#" + c.toString(16).padStart(6, "0");
+let groundCanvas = null, groundTex = null;
+
+function drawGround(theme) {
+  const c = groundCanvas.getContext("2d");
+  c.clearRect(0, 0, 256, 360);
+  c.fillStyle = hex(theme.groundA); c.fillRect(0, 0, 256, 180);
+  c.fillStyle = hex(theme.groundB); c.fillRect(0, 180, 256, 180);
   // Schachbrett
   c.fillStyle = "rgba(0,0,0,0.05)";
   for (let y = 0; y < 360; y += 24)
     for (let x = (y / 24 % 2) * 24; x < 256; x += 48)
       c.fillRect(x, y, 24, 24);
-  // Boden-Variation: Flecken
+  // Boden-Variation: dunkle Flecken (funktioniert auf jeder Palette)
   const rnd = seededRandom(7);
   for (let i = 0; i < 90; i++) {
-    c.fillStyle = `rgba(${40 + rnd() * 40 | 0},${100 + rnd() * 60 | 0},30,0.12)`;
+    c.fillStyle = `rgba(0,0,0,${(0.05 + rnd() * 0.07).toFixed(3)})`;
     c.beginPath();
     c.ellipse(rnd() * 256, rnd() * 360, 4 + rnd() * 14, 3 + rnd() * 8, rnd() * 3, 0, Math.PI * 2);
     c.fill();
   }
   // Ausgetretene Lane-Pfade zu den Brücken
-  c.fillStyle = "rgba(160,130,80,0.16)";
+  c.fillStyle = theme.path;
   for (const bx of [64, 192]) c.fillRect(bx - 14, 0, 28, 360);
   // Spielfeld-Einfassung (Steinrahmen)
   c.strokeStyle = "rgba(220,215,200,0.5)";
@@ -47,8 +49,15 @@ function grassTexture() {
     c.lineTo(144, ey + 2); c.closePath(); c.fill();
     for (const px of [112, 128, 144]) { c.beginPath(); c.arc(px, ey - 16, 2.5, 0, Math.PI * 2); c.fill(); }
   }
-  const tex = new THREE.CanvasTexture(cv);
-  return tex;
+  if (groundTex) groundTex.needsUpdate = true;
+}
+
+function grassTexture(theme) {
+  groundCanvas = document.createElement("canvas");
+  groundCanvas.width = 256; groundCanvas.height = 360;
+  groundTex = new THREE.CanvasTexture(groundCanvas);
+  drawGround(theme);
+  return groundTex;
 }
 
 function scatter(rnd, count, fn) {
@@ -64,10 +73,10 @@ function scatter(rnd, count, fn) {
   }
 }
 
-export function buildTerrain(scene) {
+export function buildTerrain(scene, theme) {
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(AW, AH),
-    new THREE.MeshLambertMaterial({ map: grassTexture() })
+    new THREE.MeshLambertMaterial({ map: grassTexture(theme) })
   );
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
@@ -102,9 +111,10 @@ export function buildTerrain(scene) {
   scene.add(rocks);
 
   // Grasbüschel
+  const tuftMat = new THREE.MeshLambertMaterial({ color: theme.leaf });
   const tufts = new THREE.InstancedMesh(
     new THREE.ConeGeometry(0.14, 0.5, 4),
-    new THREE.MeshLambertMaterial({ color: 0x4f9e33 }), 110
+    tuftMat, 110
   );
   i = 0;
   scatter(rnd, 110, (x, z) => {
@@ -133,7 +143,7 @@ export function buildTerrain(scene) {
   scene.add(flowers);
 
   // Hügelring außerhalb der Arena
-  const hillMat = new THREE.MeshLambertMaterial({ color: 0x5d9c48 });
+  const hillMat = new THREE.MeshLambertMaterial({ color: theme.hills });
   for (let k = 0; k < 14; k++) {
     const ang = (k / 14) * Math.PI * 2;
     const rr = 42 + rnd() * 14;
@@ -143,7 +153,7 @@ export function buildTerrain(scene) {
   }
   // Bäume auf den Hügeln
   const trunkMat = new THREE.MeshLambertMaterial({ color: 0x6d4a2a });
-  const leafMat = new THREE.MeshLambertMaterial({ color: 0x2f7a2f });
+  const leafMat = new THREE.MeshLambertMaterial({ color: theme.leaf });
   for (let k = 0; k < 10; k++) {
     const ang = (k / 10) * Math.PI * 2 + 0.3;
     const rr = 36 + rnd() * 10;
@@ -224,6 +234,12 @@ export function buildTerrain(scene) {
         f.scale.set(s, 0.8 + s * 0.35, s);
       });
       banners.forEach((b, i) => { b.rotation.z = Math.sin(t * 1.6 + i) * 0.06; });
+    },
+    retheme(theme2) {
+      drawGround(theme2);
+      hillMat.color.setHex(theme2.hills);
+      leafMat.color.setHex(theme2.leaf);
+      tuftMat.color.setHex(theme2.leaf);
     },
   };
 }

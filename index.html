@@ -42,6 +42,7 @@
   .cardArt { display:block; width:100%; height:56px; object-fit:contain; pointer-events:none; filter:drop-shadow(0 3px 3px #0008); }
   .card .cardArt { height:44px; }
   .rarLabel { font-size:9px; font-weight:bold; pointer-events:none; }
+  .swatch { display:inline-block; width:12px; height:12px; border-radius:50%; border:1px solid #fff5; margin-left:3px; vertical-align:middle; }
   .card.rar-haeufig, .ctile.rar-haeufig { border-color:#9fb2bd; }
   .card.rar-selten, .ctile.rar-selten { border-color:#ff9d3c; }
   .card.rar-episch, .ctile.rar-episch { border-color:#c05cff; }
@@ -137,15 +138,18 @@
   <div id="menuGoldWrap">
     <span class="goldChip">🪙 <span id="menuGold">0</span></span>
     <span class="goldChip" style="color:#7ee9ff;border-color:#7ee9ff55">💎 <span id="menuGems">0</span></span>
+    <span class="goldChip" style="color:#ffb36a;border-color:#ffb36a55">🏆 <span id="menuTrophies">0</span></span>
   </div>
+  <div style="text-align:center;font-size:13px;color:#b9a8ff;margin-bottom:10px">🏟️ <span id="menuArenaName">Wiesen-Arena</span></div>
   <div id="nameRow">👤 <input id="nameInput" maxlength="16" placeholder="Dein Name"></div>
   <button class="bigBtn" id="btnBattleAI">⚔️ Kampf gegen KI</button>
   <button class="bigBtn alt" id="btnOnline">🌐 Online-Duell</button>
   <button class="bigBtn alt3" id="btnTournament">🏆 Turnier (Königspokal)</button>
   <button class="bigBtn alt2" id="btnDeck">🃏 Deck &amp; Karten</button>
   <div id="menuRow2">
-    <button class="bigBtn small" id="btnPass">🎖️ Kronen-Pass <span id="passBadge" class="badge"></span></button>
+    <button class="bigBtn small" id="btnPass">🎖️ Pass <span id="passBadge" class="badge"></span></button>
     <button class="bigBtn small alt" id="btnShop">💎 Laden</button>
+    <button class="bigBtn small alt2" id="btnArenas">🏟️ Arenen</button>
   </div>
   <div id="soundRow">
     <button class="soundBtn" id="btnMusic">🎵 Musik: AN</button>
@@ -201,10 +205,26 @@
     <span class="goldChip" style="color:#7ee9ff;border-color:#7ee9ff55">💎 <span id="passGems">0</span></span>
   </div>
   <h1 class="logo" style="font-size:26px;margin:4px">🎖️ KRONEN-PASS</h1>
-  <div id="passBar"><div id="passProgress"></div></div>
-  <div id="passXpText"></div>
-  <div class="hint" style="text-align:center;margin-top:0">XP verdienen: Sieg +40 · Remis +20 · Niederlage +10 · je Krone +10</div>
-  <div id="passTiers" style="overflow-y:auto;flex:1;touch-action:pan-y;padding-bottom:16px"></div>
+  <div style="overflow-y:auto;flex:1;touch-action:pan-y;padding-bottom:16px">
+    <div class="shopSection">📅 Tägliche Quests</div>
+    <div id="questList"></div>
+    <div class="shopSection">🎖️ Pass-Stufen</div>
+    <div id="passBar"><div id="passProgress"></div></div>
+    <div id="passXpText"></div>
+    <div class="hint" style="text-align:center;margin-top:0">XP verdienen: Sieg +40 · Remis +20 · Niederlage +10 · je Krone +10 · Quests je +20</div>
+    <div id="passTiers"></div>
+  </div>
+</div>
+
+<!-- ============ ARENEN ============ -->
+<div id="screen-arenas" class="screen">
+  <div class="topnav">
+    <button class="backBtn" data-back>← Menü</button>
+    <span class="goldChip" style="color:#ffb36a;border-color:#ffb36a55">🏆 <span id="arenaTrophies">0</span></span>
+  </div>
+  <h1 class="logo" style="font-size:26px;margin:4px">🏟️ ARENEN</h1>
+  <div class="hint" style="text-align:center;margin-top:0">Sieg +10 🏆 · Niederlage −5 🏆<br>Höhere Arenen: mehr Gold und bessere Truhen!</div>
+  <div id="arenaList" style="overflow-y:auto;flex:1;touch-action:pan-y;padding-bottom:16px"></div>
 </div>
 
 <!-- ============ JUWELEN-LADEN ============ -->

@@ -1,21 +1,24 @@
 // Umgebung: Himmelskuppel mit Farbverlauf, treibende Wolken, Nebel
 import * as THREE from "../vendor/three.module.js";
 
-function skyTexture() {
-  const cv = document.createElement("canvas");
-  cv.width = 32; cv.height = 256;
-  const c = cv.getContext("2d");
-  // Sonnenuntergang: tiefes Blau oben, warmes Orange am Horizont
+let skyCanvas = null, skyTex = null;
+
+function drawSky(colors) {
+  const c = skyCanvas.getContext("2d");
   const grd = c.createLinearGradient(0, 0, 0, 256);
-  grd.addColorStop(0, "#2a3a8c");
-  grd.addColorStop(0.42, "#6a6ac8");
-  grd.addColorStop(0.68, "#d88a9c");
-  grd.addColorStop(0.85, "#ffb36a");
-  grd.addColorStop(1, "#ffd9a0");
+  const stops = [0, 0.42, 0.68, 0.85, 1];
+  colors.forEach((col, i) => grd.addColorStop(stops[i], col));
   c.fillStyle = grd;
   c.fillRect(0, 0, 32, 256);
-  const tex = new THREE.CanvasTexture(cv);
-  return tex;
+  if (skyTex) skyTex.needsUpdate = true;
+}
+
+function skyTexture(theme) {
+  skyCanvas = document.createElement("canvas");
+  skyCanvas.width = 32; skyCanvas.height = 256;
+  skyTex = new THREE.CanvasTexture(skyCanvas);
+  drawSky(theme.sky);
+  return skyTex;
 }
 
 function cloudTexture() {
@@ -32,12 +35,12 @@ function cloudTexture() {
   return new THREE.CanvasTexture(cv);
 }
 
-export function setupEnvironment(scene) {
-  scene.fog = new THREE.Fog(0xe8a880, 90, 260);
+export function setupEnvironment(scene, theme) {
+  scene.fog = new THREE.Fog(theme.fog, 90, 260);
 
   const sky = new THREE.Mesh(
     new THREE.SphereGeometry(240, 16, 12),
-    new THREE.MeshBasicMaterial({ map: skyTexture(), side: THREE.BackSide, fog: false })
+    new THREE.MeshBasicMaterial({ map: skyTexture(theme), side: THREE.BackSide, fog: false })
   );
   scene.add(sky);
 
@@ -59,6 +62,10 @@ export function setupEnvironment(scene) {
         c.position.x += c.userData.speed * dt;
         if (c.position.x > 110) c.position.x = -110;
       }
+    },
+    retheme(theme2) {
+      drawSky(theme2.sky);
+      scene.fog.color.setHex(theme2.fog);
     },
   };
 }

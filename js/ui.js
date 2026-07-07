@@ -146,6 +146,13 @@ export function showEndOverlay(result, info, rewards, isAiMode) {
     rewards.cards.map(c => `<br>+${c.n}× ${c.icon} ${c.name}`).join("");
   if (rewards.gems) html += `<br>+${rewards.gems} 💎 (3-Kronen-Bonus!)`;
   if (rewards.xp) html += `<br>+${rewards.xp} Pass-XP` + (rewards.tiersUp ? ` · 🎖️ ${rewards.tiersUp} neue Pass-Stufe${rewards.tiersUp > 1 ? "n" : ""}!` : "");
+  if (typeof rewards.trophyDelta === "number") {
+    const d = rewards.trophyDelta;
+    html += `<br>🏆 ${d >= 0 ? "+" : ""}${d} Trophäen (${save.trophies})`;
+  }
+  if (rewards.arenaUp) {
+    html += `<br><span style="color:#ffd54a;font-weight:bold">🎉 Neue Arena freigeschaltet: ${rewards.arenaUp.name}!</span>`;
+  }
   if (rewards.chest) {
     const info = CHEST_INFO[rewards.chest];
     const rar = RARITIES[info.rarity];

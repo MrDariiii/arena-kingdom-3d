@@ -5,7 +5,8 @@ import { CARDS, ALL_CARDS } from "./cards.js";
 import { save, persist, avgLevel } from "./saveSystem.js";
 import { shuffle } from "./helper.js";
 import { sfx, startMusic, stopMusic } from "./audio.js";
-import { addPassXp, rollWinChest, weightedCards } from "./progression.js";
+import { addPassXp, rollWinChest, weightedCards, changeTrophies, questEvent } from "./progression.js";
+import { arenaForTrophies } from "./arenas.js";
 
 export const G = {
   mode: "ai",              // 'ai' | 'host' | 'guest'
@@ -121,9 +122,12 @@ export function finishBattle(result, info) {
 }
 
 export function grantRewards(result) {
+  const arenaBefore = arenaForTrophies(save.trophies);
+
+  // Gold skaliert mit der Arena (+10 % pro Arena-Stufe)
   const goldMap = { win: 60, draw: 25, loss: 15 };
   const cardMap = { win: [3, 4], draw: [2, 2], loss: [1, 2] };
-  const gold = goldMap[result];
+  const gold = Math.round(goldMap[result] * (1 + 0.1 * (arenaBefore.id - 1)));
   const [nCards, nCopies] = cardMap[result];
   const picked = weightedCards(nCards);
   const cards = picked.map(id => { save.cards[id].copies += nCopies; return { id, n: nCopies, name: CARDS[id].name, icon: CARDS[id].icon }; });
@@ -138,12 +142,22 @@ export function grantRewards(result) {
   let gems = 0;
   if (result === "win" && myCrowns >= 3) { gems = 5; save.gems += 5; }
 
-  // Nach JEDEM Sieg: garantierte Truhe (Seltenheit: 55% Holz / 30% Gold / 12% Magie / 3% Legendär)
+  // Nach JEDEM Sieg: garantierte Truhe (bessere Chancen in höheren Arenen)
   let chest = null;
-  if (result === "win") { chest = rollWinChest(); save.chests.push(chest); }
+  if (result === "win") { chest = rollWinChest(arenaBefore.id); save.chests.push(chest); }
+
+  // Trophäen & Arena-Aufstieg
+  const trophyDelta = changeTrophies(result);
+  const arenaAfter = arenaForTrophies(save.trophies);
+  const arenaUp = arenaAfter.id > arenaBefore.id ? arenaAfter : null;
+
+  // Tägliche Quests
+  questEvent("play");
+  if (result === "win") questEvent("win");
+  if (myCrowns > 0) questEvent("crowns", myCrowns);
 
   persist();
-  return { gold, cards, xp, tiersUp, gems, chest };
+  return { gold, cards, xp, tiersUp, gems, chest, trophyDelta, arenaUp };
 }
 
 // ---------- Turnier (Königspokal) ----------
