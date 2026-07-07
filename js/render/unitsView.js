@@ -16,7 +16,7 @@ export function createUnitsView(scene) {
 
   function makeEntry(view) {
     const g = new THREE.Group();
-    const model = buildUnitModel(view.model, view.mine, view.skin);
+    const model = buildUnitModel(view.model, view.mine, view.skin, view.variant);
     g.add(model);
 
     const rig = model.userData.rig || { height: 2 };

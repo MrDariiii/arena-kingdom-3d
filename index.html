@@ -54,13 +54,44 @@
   h1.logo { text-align:center; font-size:clamp(30px,7vw,46px); margin:22px 10px 4px; text-shadow:0 4px 8px #000; }
   .sub { text-align:center; color:#b9a8ff; margin-bottom:16px; font-size:14px; }
 
-  #screen-menu { justify-content:center; background:radial-gradient(ellipse at 50% 25%, #2b1b5e, #140d2e 75%); }
-  #menuGoldWrap { text-align:center; margin-bottom:12px; }
-  #nameRow { text-align:center; margin-bottom:14px; }
-  #nameInput { background:#0007; border:1px solid #6a5acd; border-radius:10px; color:#fff; padding:8px 12px; font-size:15px; text-align:center; width:200px; }
-  #soundRow { display:flex; justify-content:center; gap:10px; margin-top:14px; }
-  .soundBtn { background:#0006; border:1px solid #6a5acd; border-radius:10px; color:#b9a8ff; padding:8px 12px; font-size:13px; font-weight:bold; cursor:pointer; }
-  .menuFoot { text-align:center; color:#8877cc; font-size:12px; margin-top:20px; padding:0 20px; line-height:1.6; }
+  /* Neues Startbildschirm-Design: blauer Verlaufshimmel, Königs-Logo, Helden-Reihe */
+  #screen-menu {
+    background:
+      radial-gradient(ellipse at 50% -10%, #ffd54a33, transparent 45%),
+      linear-gradient(#2a6ac8 0%, #3a7bd5 35%, #2a4a9c 75%, #1a2a6e 100%);
+  }
+  #menuScroll { overflow-y:auto; touch-action:pan-y; flex:1; display:flex; flex-direction:column; justify-content:center; padding:14px 0; }
+  #logoBox {
+    width:min(300px,78%); margin:6px auto 4px; text-align:center;
+    background:linear-gradient(#4a8ae0,#2a4a9c);
+    border:4px solid #ffd54a; border-radius:18px;
+    box-shadow:0 8px 0 #14204e, 0 0 30px #0006, inset 0 2px 8px #fff3;
+    padding:10px 8px 14px; position:relative;
+  }
+  #logoCrown { font-size:40px; margin-top:-34px; filter:drop-shadow(0 3px 2px #0008); }
+  #logoTitle {
+    font-size:clamp(26px,6.5vw,38px); font-weight:900; line-height:1.05; color:#fff; letter-spacing:2px;
+    text-shadow:0 3px 0 #14204e, 0 6px 8px #0008;
+  }
+  #logoTitle span { color:#ffd54a; }
+  .sub { text-align:center; color:#dce8ff; margin:8px 0 4px; font-size:13px; text-shadow:0 1px 2px #0008; }
+  #heroRow { display:flex; justify-content:center; align-items:flex-end; min-height:74px; margin-bottom:4px; }
+  #heroRow img {
+    width:64px; height:80px; object-fit:contain; margin:0 -7px;
+    filter:drop-shadow(0 5px 4px #0009);
+    animation:heroBob 3s ease-in-out infinite;
+  }
+  #heroRow img:nth-child(2n) { animation-delay:.6s; }
+  #heroRow img:nth-child(3n) { animation-delay:1.2s; }
+  #heroRow img.big { width:82px; height:100px; z-index:2; }
+  @keyframes heroBob { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-6px); } }
+  #menuGoldWrap { text-align:center; margin-bottom:10px; }
+  #nameRow { text-align:center; margin-bottom:12px; }
+  #nameInput { background:#0006; border:2px solid #ffd54a88; border-radius:10px; color:#fff; padding:8px 12px; font-size:15px; text-align:center; width:200px; }
+  #soundRow { display:flex; justify-content:center; gap:10px; margin-top:12px; }
+  .soundBtn { background:#0006; border:1px solid #9dc8ff; border-radius:10px; color:#dce8ff; padding:8px 12px; font-size:13px; font-weight:bold; cursor:pointer; }
+  select.soundBtn { appearance:auto; }
+  .menuFoot { text-align:center; color:#b8d0f5; font-size:11px; margin-top:14px; padding:0 24px; line-height:1.6; text-shadow:0 1px 2px #0006; }
 
   #screen-deck { overflow-y:auto; touch-action:pan-y; }
   #screen-deck h2 { margin:8px 16px 6px; font-size:17px; color:#ffd54a; }
@@ -133,66 +164,73 @@
 
 <!-- ============ HAUPTMENÜ ============ -->
 <div id="screen-menu" class="screen active">
-  <h1 class="logo">🏰 ARENA KINGDOM 3D</h1>
-  <div class="sub">Echtzeit-Kartenschlacht · 3D-Helden · Türme · Kronen</div>
-  <div id="menuGoldWrap">
-    <span class="goldChip">🪙 <span id="menuGold">0</span></span>
-    <span class="goldChip" style="color:#7ee9ff;border-color:#7ee9ff55">💎 <span id="menuGems">0</span></span>
-    <span class="goldChip" style="color:#ffb36a;border-color:#ffb36a55">🏆 <span id="menuTrophies">0</span></span>
+  <div id="menuScroll">
+    <div id="logoBox">
+      <div id="logoCrown">👑</div>
+      <div id="logoTitle">ARENA<br>KINGDOM <span>3D</span></div>
+    </div>
+    <div class="sub" data-i18n="menu.sub">Echtzeit-Kartenschlacht · 3D-Helden · Türme · Kronen</div>
+    <div id="heroRow"></div>
+    <div id="menuGoldWrap">
+      <span class="goldChip">🪙 <span id="menuGold">0</span></span>
+      <span class="goldChip" style="color:#7ee9ff;border-color:#7ee9ff55">💎 <span id="menuGems">0</span></span>
+      <span class="goldChip" style="color:#ffd54a;border-color:#ffd54a55">🏆 <span id="menuTrophies">0</span></span>
+    </div>
+    <div style="text-align:center;font-size:13px;color:#e8f4ff;margin-bottom:10px;text-shadow:0 1px 2px #0008">🏟️ <span id="menuArenaName">Wiesen-Arena</span></div>
+    <div id="nameRow">👤 <input id="nameInput" maxlength="16" placeholder="Dein Name" data-i18n-ph="menu.name"></div>
+    <button class="bigBtn" id="btnBattleAI" data-i18n="menu.playAI">⚔️ Kampf gegen KI</button>
+    <button class="bigBtn alt" id="btnOnline" data-i18n="menu.online">🌐 Online-Duell</button>
+    <button class="bigBtn alt3" id="btnTournament" data-i18n="menu.tournament">🏆 Turnier (Königspokal)</button>
+    <button class="bigBtn alt2" id="btnDeck" data-i18n="menu.deck">🃏 Deck &amp; Karten</button>
+    <div id="menuRow2">
+      <button class="bigBtn small" id="btnPass"><span data-i18n="menu.pass">🎖️ Pass</span> <span id="passBadge" class="badge"></span></button>
+      <button class="bigBtn small alt" id="btnShop" data-i18n="menu.shop">💎 Laden</button>
+      <button class="bigBtn small alt2" id="btnArenas" data-i18n="menu.arenas">🏟️ Arenen</button>
+    </div>
+    <div id="soundRow">
+      <button class="soundBtn" id="btnMusic">🎵</button>
+      <button class="soundBtn" id="btnSfx">🔊</button>
+      <select id="langSel" class="soundBtn"></select>
+    </div>
+    <div class="menuFoot" data-i18n="menu.foot">Gewinne Kämpfe für Gold, Karten und Trophäen.</div>
   </div>
-  <div style="text-align:center;font-size:13px;color:#b9a8ff;margin-bottom:10px">🏟️ <span id="menuArenaName">Wiesen-Arena</span></div>
-  <div id="nameRow">👤 <input id="nameInput" maxlength="16" placeholder="Dein Name"></div>
-  <button class="bigBtn" id="btnBattleAI">⚔️ Kampf gegen KI</button>
-  <button class="bigBtn alt" id="btnOnline">🌐 Online-Duell</button>
-  <button class="bigBtn alt3" id="btnTournament">🏆 Turnier (Königspokal)</button>
-  <button class="bigBtn alt2" id="btnDeck">🃏 Deck &amp; Karten</button>
-  <div id="menuRow2">
-    <button class="bigBtn small" id="btnPass">🎖️ Pass <span id="passBadge" class="badge"></span></button>
-    <button class="bigBtn small alt" id="btnShop">💎 Laden</button>
-    <button class="bigBtn small alt2" id="btnArenas">🏟️ Arenen</button>
-  </div>
-  <div id="soundRow">
-    <button class="soundBtn" id="btnMusic">🎵 Musik: AN</button>
-    <button class="soundBtn" id="btnSfx">🔊 Sound: AN</button>
-  </div>
-  <div class="menuFoot">Gewinne Kämpfe für Gold und Karten.<br>Verbessere Karten, baue dein eigenes Deck und fordere Freunde online heraus!<br>Im Kampf: Ziehen = Kamera schwenken · Mausrad/Kneifen = Zoom</div>
 </div>
 
 <!-- ============ DECK & SAMMLUNG ============ -->
 <div id="screen-deck" class="screen">
   <div class="topnav">
-    <button class="backBtn" data-back>← Menü</button>
+    <button class="backBtn" data-back data-i18n="common.back">← Menü</button>
     <span class="goldChip">🪙 <span id="deckGold">0</span></span>
   </div>
-  <h2>Dein Deck (8 Karten)</h2>
+  <h2 data-i18n="deck.title">Dein Deck (8 Karten)</h2>
   <div id="deckSlots"></div>
   <div id="avgElixir"></div>
   <div class="hint">Tauschen: Zuerst eine Karte in der Sammlung antippen, dann den Deck-Platz, den sie ersetzen soll.<br>Verbessern: Sammle Kartenkopien durch Siege, dann auf ⬆ tippen.</div>
-  <h2>Sammlung</h2>
+  <h2 data-i18n="deck.collection">Sammlung</h2>
   <div id="collection"></div>
 </div>
 
 <!-- ============ ONLINE ============ -->
 <div id="screen-online" class="screen">
   <div class="topnav">
-    <button class="backBtn" data-back>← Menü</button>
+    <button class="backBtn" data-back data-i18n="common.back">← Menü</button>
     <span class="goldChip">🌐 Online-Duell</span>
   </div>
   <div class="netbox">
-    <h3>🅰 Spiel erstellen (du lädst ein)</h3>
+    <h3 data-i18n="online.host">🅰 Spiel erstellen (du lädst ein)</h3>
     <p>1. Code erstellen und an deinen Freund schicken (z.&nbsp;B. per Messenger).<br>2. Seinen Antwortcode unten einfügen und verbinden.</p>
-    <button class="netBtn" id="btnCreate">1. Einladungscode erstellen</button>
-    <button class="netBtn" id="btnCopyOffer">📋 Kopieren</button>
+    <button class="netBtn" id="btnCreate" data-i18n="online.create">1. Einladungscode erstellen</button>
+    <button class="netBtn" id="btnCopyOffer" data-i18n="online.copy">📋 Kopieren</button>
     <textarea id="offerOut" readonly placeholder="Dein Einladungscode erscheint hier…"></textarea>
     <textarea id="answerIn" placeholder="2. Antwortcode des Freundes hier einfügen…"></textarea>
-    <button class="netBtn" id="btnAccept">3. Verbinden &amp; Kampf starten</button>
+    <button class="netBtn" id="btnAccept" data-i18n="online.accept">3. Verbinden &amp; Kampf starten</button>
   </div>
   <div class="netbox">
-    <h3>🅱 Spiel beitreten (du wurdest eingeladen)</h3>
+    <h3 data-i18n="online.join">🅱 Spiel beitreten (du wurdest eingeladen)</h3>
     <p>1. Einladungscode einfügen. 2. Deinen Antwortcode zurückschicken. Der Kampf startet automatisch.</p>
     <textarea id="offerIn" placeholder="1. Einladungscode hier einfügen…"></textarea>
-    <button class="netBtn" id="btnJoin">2. Antwortcode erstellen</button>
-    <button class="netBtn" id="btnCopyAnswer">📋 Kopieren</button>
+    <button class="netBtn" id="btnJoin" data-i18n="online.joinbtn">2. Antwortcode erstellen</button>
+    <button class="netBtn" id="btnCopyAnswer" data-i18n="online.copy">📋 Kopieren</button>
     <textarea id="answerOut" readonly placeholder="Dein Antwortcode erscheint hier…"></textarea>
   </div>
   <div id="netStatus"></div>
@@ -201,14 +239,14 @@
 <!-- ============ KRONEN-PASS ============ -->
 <div id="screen-pass" class="screen">
   <div class="topnav">
-    <button class="backBtn" data-back>← Menü</button>
+    <button class="backBtn" data-back data-i18n="common.back">← Menü</button>
     <span class="goldChip" style="color:#7ee9ff;border-color:#7ee9ff55">💎 <span id="passGems">0</span></span>
   </div>
-  <h1 class="logo" style="font-size:26px;margin:4px">🎖️ KRONEN-PASS</h1>
+  <h1 class="logo" style="font-size:26px;margin:4px" data-i18n="pass.title">🎖️ KRONEN-PASS</h1>
   <div style="overflow-y:auto;flex:1;touch-action:pan-y;padding-bottom:16px">
-    <div class="shopSection">📅 Tägliche Quests</div>
+    <div class="shopSection" data-i18n="pass.quests">📅 Tägliche Quests</div>
     <div id="questList"></div>
-    <div class="shopSection">🎖️ Pass-Stufen</div>
+    <div class="shopSection" data-i18n="pass.tiers">🎖️ Pass-Stufen</div>
     <div id="passBar"><div id="passProgress"></div></div>
     <div id="passXpText"></div>
     <div class="hint" style="text-align:center;margin-top:0">XP verdienen: Sieg +40 · Remis +20 · Niederlage +10 · je Krone +10 · Quests je +20</div>
@@ -219,10 +257,10 @@
 <!-- ============ ARENEN ============ -->
 <div id="screen-arenas" class="screen">
   <div class="topnav">
-    <button class="backBtn" data-back>← Menü</button>
+    <button class="backBtn" data-back data-i18n="common.back">← Menü</button>
     <span class="goldChip" style="color:#ffb36a;border-color:#ffb36a55">🏆 <span id="arenaTrophies">0</span></span>
   </div>
-  <h1 class="logo" style="font-size:26px;margin:4px">🏟️ ARENEN</h1>
+  <h1 class="logo" style="font-size:26px;margin:4px" data-i18n="arenas.title">🏟️ ARENEN</h1>
   <div class="hint" style="text-align:center;margin-top:0">Sieg +10 🏆 · Niederlage −5 🏆<br>Höhere Arenen: mehr Gold und bessere Truhen!</div>
   <div id="arenaList" style="overflow-y:auto;flex:1;touch-action:pan-y;padding-bottom:16px"></div>
 </div>
@@ -230,37 +268,37 @@
 <!-- ============ JUWELEN-LADEN ============ -->
 <div id="screen-shop" class="screen" style="overflow-y:auto;touch-action:pan-y">
   <div class="topnav">
-    <button class="backBtn" data-back>← Menü</button>
+    <button class="backBtn" data-back data-i18n="common.back">← Menü</button>
     <span>
       <span class="goldChip">🪙 <span id="shopGold">0</span></span>
       <span class="goldChip" style="color:#7ee9ff;border-color:#7ee9ff55">💎 <span id="shopGems">0</span></span>
     </span>
   </div>
-  <div class="shopSection">📦 Deine Truhen</div>
+  <div class="shopSection" data-i18n="shop.chests">📦 Deine Truhen</div>
   <div id="chestInv"></div>
   <div class="hint">Truhen gibt es für Siege (35 % Chance), im Kronen-Pass und bei Turnieren.<br>Hinweis: Clan-Truhen gibt es nicht – dieses Spiel läuft ohne zentralen Server, Truhen sind persönlich.</div>
-  <div class="shopSection">✨ Skins (einzigartige Designs)</div>
+  <div class="shopSection" data-i18n="shop.skins">✨ Skins</div>
   <div id="shopSkins" style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;padding:0 14px"></div>
-  <div class="shopSection">😀 Emotes</div>
+  <div class="shopSection" data-i18n="shop.emotes">😀 Emotes</div>
   <div id="shopEmotes" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:0 14px 24px"></div>
 </div>
 
 <!-- ============ TURNIER ============ -->
 <div id="screen-tour" class="screen">
   <div class="topnav">
-    <button class="backBtn" data-back>← Menü</button>
+    <button class="backBtn" data-back data-i18n="common.back">← Menü</button>
     <span class="goldChip" style="color:#7ee9ff;border-color:#7ee9ff55">💎 <span id="tourGems">0</span></span>
   </div>
-  <h1 class="logo" style="font-size:26px;margin:4px">🏆 KÖNIGSPOKAL</h1>
+  <h1 class="logo" style="font-size:26px;margin:4px" data-i18n="tour.title">🏆 KÖNIGSPOKAL</h1>
   <div id="tourBody" style="overflow-y:auto;flex:1;touch-action:pan-y;padding-bottom:16px"></div>
 </div>
 
 <!-- ============ KAMPF ============ -->
 <div id="screen-battle" class="screen">
   <div id="battleTop">
-    <button id="btnLeave">🏳️ Aufgeben</button>
+    <button id="btnLeave" data-i18n="battle.giveup">🏳️ Aufgeben</button>
     <div class="crownBox"><div class="pname" id="hudMyName">Du</div><div class="crowns">👑 <span id="hudMyCrowns">0</span></div></div>
-    <div style="text-align:center"><div id="hudTimer">3:00</div><div id="hud2x">⚡ 2x ELIXIER ⚡</div></div>
+    <div style="text-align:center"><div id="hudTimer">3:00</div><div id="hud2x" data-i18n="battle.2x">⚡ 2x ELIXIER ⚡</div></div>
     <div class="crownBox"><div class="pname" id="hudTheirName">Gegner</div><div class="crowns"><span id="hudTheirCrowns">0</span> 👑</div></div>
   </div>
   <div id="arena">
@@ -283,7 +321,7 @@
       <div id="elixirBar"><div id="elixirFill"></div></div>
     </div>
     <div id="emoteRow" style="position:relative">
-      <button class="emoteBtn" id="btnEmote">😀 Emotes</button>
+      <button class="emoteBtn" id="btnEmote" data-i18n="battle.emotes">😀 Emotes</button>
       <div id="emotePanel" class="hidden"></div>
     </div>
   </div>

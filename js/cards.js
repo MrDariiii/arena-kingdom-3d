@@ -27,5 +27,39 @@ export const CARDS = {
   pfeilregen:  { name:"Pfeilregen",    icon:"🎇", rarity:"haeufig",   cost:3, type:"spell", dmg:115, spellRadius:90 },
 };
 
+// ---------- Elementar-Varianten: erzeugt 90+ zusätzliche eigene Charaktere ----------
+// Jede Variante färbt das 3D-Modell um und ändert Werte, Kosten und Seltenheit.
+const ELEMENTS = [
+  { id: "flamme",   prefix: "Flammen-", emoji: "🔥", color: 0xff5a20, hp: 0.95, dmg: 1.20, speed: 1.00, rate: 1.00, cost: 0, rarity: "selten" },
+  { id: "frost",    prefix: "Frost-",   emoji: "❄️", color: 0x7ec8ff, hp: 1.00, dmg: 0.90, speed: 0.95, rate: 1.00, cost: 0, rarity: "selten", slowOnHit: true },
+  { id: "wald",     prefix: "Wald-",    emoji: "🍃", color: 0x4f9e33, hp: 1.15, dmg: 0.95, speed: 1.00, rate: 1.00, cost: 0, rarity: "haeufig" },
+  { id: "sturm",    prefix: "Sturm-",   emoji: "⚡", color: 0xffe95e, hp: 0.90, dmg: 1.00, speed: 1.10, rate: 0.85, cost: 0, rarity: "episch" },
+  { id: "schatten", prefix: "Schatten-",emoji: "🌑", color: 0x5a3aa0, hp: 0.85, dmg: 1.15, speed: 1.15, rate: 1.00, cost: 0, rarity: "episch" },
+  { id: "gold",     prefix: "Gold-",    emoji: "✨", color: 0xe8c34a, hp: 1.25, dmg: 1.05, speed: 0.95, rate: 1.00, cost: 1, rarity: "episch" },
+  { id: "koenig",   prefix: "Königs-",  emoji: "👑", color: 0xc4322e, hp: 1.15, dmg: 1.15, speed: 1.05, rate: 0.95, cost: 1, rarity: "legendaer" },
+];
+
+const TROOP_BASES = Object.keys(CARDS).filter(id => CARDS[id].type === "troop");
+for (const baseId of TROOP_BASES) {
+  const base = CARDS[baseId];
+  for (const el of ELEMENTS) {
+    if (baseId === "frost" && el.id === "frost") continue; // Frost-Frostmagierin vermeiden
+    const id = baseId + "_" + el.id;
+    CARDS[id] = {
+      ...base,
+      name: el.prefix + base.name,
+      icon: el.emoji + base.icon,
+      rarity: el.rarity,
+      cost: Math.min(9, Math.max(1, base.cost + el.cost)),
+      hp: Math.round(base.hp * el.hp),
+      dmg: Math.round(base.dmg * el.dmg),
+      speed: Math.round(base.speed * el.speed),
+      rate: Math.round(base.rate * el.rate * 100) / 100,
+      slowOnHit: !!base.slowOnHit || !!el.slowOnHit,
+      variant: { color: el.color },
+    };
+  }
+}
+
 export const ALL_CARDS = Object.keys(CARDS);
 export const DEFAULT_DECK = ["ritter", "schuetze", "kobolde", "drache", "reiter", "magier", "feuerball", "berserker"];

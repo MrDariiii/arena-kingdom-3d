@@ -70,8 +70,8 @@ export async function generatePortraits(onDone) {
     scene.add(sun);
     const cam = new THREE.PerspectiveCamera(32, W / H, 0.1, 100);
 
-    const renderModel = (model, skinId) => {
-      const obj = buildUnitModel(model, true, skinId);
+    const renderModel = (model, skinId, variant) => {
+      const obj = buildUnitModel(model, true, skinId, variant || null);
       scene.add(obj);
       const box = new THREE.Box3().setFromObject(obj);
       const ctr = box.getCenter(new THREE.Vector3());
@@ -93,7 +93,7 @@ export async function generatePortraits(onDone) {
     const pause = () => new Promise(r => setTimeout(r, 0));
     for (const id of ALL_CARDS) {
       if (CARDS[id].type === "spell") continue;
-      cache.set(id, renderModel(CARDS[id].model, null));
+      cache.set(id, renderModel(CARDS[id].model, null, CARDS[id].variant));
       await pause();
     }
     for (const s of SKINS) {

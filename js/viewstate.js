@@ -21,6 +21,7 @@ export function buildViewState() {
         const c = CARDS[u.c];
         return {
           uid: u.i, card: u.c, model: c ? c.model : "knight",
+          variant: c ? c.variant : null,
           x: vx(u.x), y: vy(u.y), radius: c ? c.radius : 12,
           face: vface((u.f || 0) / 100),
           state: stateFromIndex(u.st),
@@ -45,6 +46,7 @@ export function buildViewState() {
   return {
     units: G.units.map(u => ({
       uid: u.uid, card: u.cardId, model: CARDS[u.cardId].model,
+      variant: CARDS[u.cardId].variant || null,
       x: u.x, y: u.y, radius: u.radius,
       face: u.face, state: u.state,
       mine: u.side === G.mySide, ratio: u.hp / u.maxHp, flying: u.flying,

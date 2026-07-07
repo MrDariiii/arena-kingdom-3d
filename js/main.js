@@ -94,6 +94,8 @@ function frame(ts) {
 
 // ---- Start ----
 loadSave();
+const { initLang } = await import("./i18n.js");
+initLang();
 use3D = webglAvailable();
 wireMenus();
 // Karten-Porträts im Hintergrund erzeugen; UI auffrischen, sobald fertig

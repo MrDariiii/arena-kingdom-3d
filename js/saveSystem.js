@@ -13,6 +13,7 @@ export function loadSave() {
   if (!save.settings || typeof save.settings !== "object") save.settings = {};
   if (typeof save.settings.music !== "boolean") save.settings.music = true;
   if (typeof save.settings.sfx !== "boolean") save.settings.sfx = true;
+  if (typeof save.settings.lang !== "string") save.settings.lang = "";
   if (!Array.isArray(save.deck) || save.deck.length !== 8 || save.deck.some(id => !CARDS[id])) save.deck = [...DEFAULT_DECK];
   if (!save.cards || typeof save.cards !== "object") save.cards = {};
   for (const id of ALL_CARDS) {

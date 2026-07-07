@@ -376,8 +376,29 @@ function horsemanModel(team, pal) {
 }
 
 // ---------- Fabrik ----------
-// skin: optionale Skin-ID (Eigendesigns, siehe js/skins.js) – ändert Palette & Akzente
-export function buildUnitModel(model, mine, skin) {
+// skin: optionale Skin-ID (Eigendesigns) – ändert Palette & Akzente
+// variant: optionale Elementar-Variante { color } – färbt das Modell stilisiert um
+export function buildUnitModel(model, mine, skin, variant) {
+  const g = buildBaseModel(model, mine, skin);
+  if (variant && variant.color) applyVariantTint(g, variant.color);
+  return g;
+}
+
+function applyVariantTint(g, colorHex) {
+  const target = new THREE.Color(colorHex);
+  g.traverse(o => {
+    if (!o.isMesh || !o.material || !o.material.color) return;
+    if (o.material.emissive && o.material.emissiveIntensity > 0) {
+      // Leuchtende Teile (Augen, Orbs) übernehmen die Elementfarbe komplett
+      o.material.color.copy(target);
+      o.material.emissive.copy(target);
+    } else {
+      o.material.color.lerp(target, 0.45);
+    }
+  });
+}
+
+function buildBaseModel(model, mine, skin) {
   const team = mine ? COLOR_MINE : COLOR_THEIRS;
   switch (model) {
     case "knight": {

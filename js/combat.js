@@ -8,6 +8,7 @@ import { updateProjectiles, spawnProjectile, hitApi } from "./projectiles.js";
 import { aiUpdate } from "./ai.js";
 import { sfx, setMusicOvertime } from "./audio.js";
 import { S } from "./unitStates.js";
+import { t } from "./i18n.js";
 
 export function livingTargets(side) {
   const es = side === "player" ? "enemy" : "player";
@@ -84,7 +85,7 @@ export function update(dt) {
     if (!G.inOvertime) {
       if (G.crowns.player !== G.crowns.enemy) { hostFinish(); return; }
       G.inOvertime = true; G.timeLeft = OVERTIME;
-      G.hooks.showToast("VERLÄNGERUNG!");
+      G.hooks.showToast(t("toast.overtime"));
       sfx.overtime();
       setMusicOvertime(true);
     } else { hostFinish(); return; }

@@ -13,6 +13,7 @@ import { cardArtHtml } from "./ui.js";
 import { getPortrait } from "./render/portraits.js";
 import { ARENAS, arenaForTrophies } from "./arenas.js";
 import { QUEST_DEFS, refreshQuests, claimQuest } from "./progression.js";
+import { t, setLang, lang, LANGS, applyStatic } from "./i18n.js";
 
 const $ = id => document.getElementById(id);
 
@@ -29,6 +30,7 @@ export function showScreen(id) {
     $("passBadge").style.display = claimable ? "inline-block" : "none";
     $("passBadge").textContent = claimable;
     updateSoundButtons();
+    fillHeroRow();
   }
   if (id === "deck") renderDeckScreen();
   if (id === "pass") renderPassScreen();
@@ -39,8 +41,25 @@ export function showScreen(id) {
 }
 
 function updateSoundButtons() {
-  $("btnMusic").textContent = save.settings.music ? "🎵 Musik: AN" : "🎵 Musik: AUS";
-  $("btnSfx").textContent = save.settings.sfx ? "🔊 Sound: AN" : "🔊 Sound: AUS";
+  $("btnMusic").textContent = `${t("menu.music")}: ${save.settings.music ? t("menu.on") : t("menu.off")}`;
+  $("btnSfx").textContent = `${t("menu.sound")}: ${save.settings.sfx ? t("menu.on") : t("menu.off")}`;
+  $("langSel").value = lang;
+}
+
+// Helden-Reihe im Hauptmenü (aus den gerenderten Porträts)
+function fillHeroRow() {
+  const row = $("heroRow");
+  if (row.children.length) return;
+  const lineup = ["berserker", "drache_flamme", "ritter", "golem", "magier_schatten"];
+  lineup.forEach((id, i) => {
+    const art = getPortrait(id);
+    if (!art) return;
+    const img = document.createElement("img");
+    img.src = art;
+    img.draggable = false;
+    if (i === 2) img.className = "big";
+    row.appendChild(img);
+  });
 }
 
 // ---------- Deck-Editor ----------
@@ -117,7 +136,7 @@ function renderArenaScreen() {
     const sw = `<span class="swatch" style="background:${hexCol(a.theme.groundA)}"></span>` +
                `<span class="swatch" style="background:${hexCol(a.theme.water)}"></span>` +
                `<span class="swatch" style="background:${a.theme.sky[3]}"></span>`;
-    const state = a.id === current.id ? "⚔️ Aktiv" : unlocked ? "✅ Frei" : `🔒 ${a.minTrophies} 🏆`;
+    const state = a.id === current.id ? t("arenas.active") : unlocked ? t("arenas.free") : `🔒 ${a.minTrophies} 🏆`;
     row.innerHTML = `<div class="tierNum">${a.id}</div><div class="tierLabel"><b>${a.name}</b> ${sw}</div><div class="tierState">${state}</div>`;
     body.appendChild(row);
   });
@@ -229,7 +248,7 @@ function showChestResult(got) {
 }
 
 // ---------- Turnier (Königspokal) ----------
-const ROUND_NAMES = ["Viertelfinale", "Halbfinale", "Finale"];
+const ROUND_NAMES = () => [t("tour.r0"), t("tour.r1"), t("tour.r2")];
 function renderTourScreen() {
   $("tourGems").textContent = save.gems;
   const body = $("tourBody");
@@ -240,36 +259,37 @@ function renderTourScreen() {
       🏆 Turniersieg: ${TOUR_REWARDS[3].gold} 🪙 + ${TOUR_REWARDS[3].gems} 💎 + Magietruhe ✨</div>`;
     const b = document.createElement("button");
     b.className = "bigBtn";
-    b.textContent = "🏆 Turnier starten";
+    b.textContent = t("tour.start");
     b.addEventListener("click", () => { newTournament(); renderTourScreen(); });
     body.appendChild(b);
     return;
   }
-  const t = G.tour;
-  ROUND_NAMES.forEach((rn, i) => {
+  const tour = G.tour;
+  const rounds = ROUND_NAMES();
+  rounds.forEach((rn, i) => {
     const row = document.createElement("div");
-    row.className = "tierRow" + (i < t.round ? " claimed" : i === t.round && !t.done ? " open" : "");
-    const state = i < t.round ? "✅ besiegt" : (i === t.round && !t.done) ? "⚔️ als Nächstes" : t.done ? "–" : "🔒";
-    row.innerHTML = `<div class="tierNum">${i + 1}</div><div class="tierLabel">${rn}: <b>${t.opponents[i]}</b></div><div class="tierState">${state}</div>`;
+    row.className = "tierRow" + (i < tour.round ? " claimed" : i === tour.round && !tour.done ? " open" : "");
+    const state = i < tour.round ? t("tour.beaten") : (i === tour.round && !tour.done) ? t("tour.nextup") : tour.done ? "–" : "🔒";
+    row.innerHTML = `<div class="tierNum">${i + 1}</div><div class="tierLabel">${rn}: <b>${tour.opponents[i]}</b></div><div class="tierState">${state}</div>`;
     body.appendChild(row);
   });
-  if (t.done) {
+  if (tour.done) {
     const msg = document.createElement("div");
     msg.className = "hint";
     msg.style.cssText = "text-align:center;font-size:15px;color:#ffd54a;margin:14px";
-    msg.innerHTML = t.result === "champion"
-      ? `🏆 <b>TURNIERSIEG!</b><br>+${TOUR_REWARDS[3].gold} 🪙 · +${TOUR_REWARDS[3].gems} 💎 · Magietruhe ✨ (im Laden öffnen)`
-      : `Ausgeschieden in Runde ${t.round + 1}.<br>Trostpreis: +${TOUR_REWARDS[t.round].gold} 🪙` + (TOUR_REWARDS[t.round].gems ? ` · +${TOUR_REWARDS[t.round].gems} 💎` : "");
+    msg.innerHTML = tour.result === "champion"
+      ? `<b>${t("tour.champion")}</b><br>+${TOUR_REWARDS[3].gold} 🪙 · +${TOUR_REWARDS[3].gems} 💎 · ${t("chest.magic")} ✨ ${t("end.toshop")}`
+      : `${rounds[tour.round]} ✖<br>+${TOUR_REWARDS[tour.round].gold} 🪙` + (TOUR_REWARDS[tour.round].gems ? ` · +${TOUR_REWARDS[tour.round].gems} 💎` : "");
     body.appendChild(msg);
     const b = document.createElement("button");
     b.className = "bigBtn";
-    b.textContent = "🔄 Neues Turnier";
+    b.textContent = t("tour.new");
     b.addEventListener("click", () => { newTournament(); renderTourScreen(); });
     body.appendChild(b);
   } else {
     const b = document.createElement("button");
     b.className = "bigBtn";
-    b.textContent = `⚔️ ${ROUND_NAMES[t.round]} gegen ${t.opponents[t.round]}`;
+    b.textContent = `⚔️ ${rounds[tour.round]}: ${tour.opponents[tour.round]}`;
     b.addEventListener("click", () => { G.tourBattle = true; startBattle("ai"); });
     body.appendChild(b);
   }
@@ -286,9 +306,9 @@ function renderQuests() {
     const done = q.p >= def.target;
     const row = document.createElement("div");
     row.className = "tierRow" + (q.claimed ? " claimed" : done ? " open" : "");
-    row.innerHTML = `<div class="tierLabel">${def.name}<br><span style="font-size:11px;color:#b9a8ff">${q.p}/${def.target} · ${def.gold} 🪙 + ${def.xp} XP</span></div>` +
+    row.innerHTML = `<div class="tierLabel">${t("quest." + def.id)}<br><span style="font-size:11px;color:#b9a8ff">${q.p}/${def.target} · ${def.gold} 🪙 + ${def.xp} XP</span></div>` +
       (q.claimed ? `<div class="tierState">✅</div>`
-        : done ? `<button class="netBtn questClaim">Abholen</button>`
+        : done ? `<button class="netBtn questClaim">${t("pass.claim")}</button>`
         : `<div class="tierState">${q.p}/${def.target}</div>`);
     const btn = row.querySelector(".questClaim");
     if (btn) btn.addEventListener("click", () => { if (claimQuest(def.id)) { sfx.victory(); renderPassScreen(); } });
@@ -324,6 +344,15 @@ export function wireMenus() {
   });
   $("btnMusic").addEventListener("click", () => { save.settings.music = !save.settings.music; persist(); applySettings(); updateSoundButtons(); });
   $("btnSfx").addEventListener("click", () => { save.settings.sfx = !save.settings.sfx; persist(); applySettings(); updateSoundButtons(); sfx.ui(); });
+
+  // Sprachauswahl
+  const sel = $("langSel");
+  for (const [code, label] of Object.entries(LANGS)) {
+    const opt = document.createElement("option");
+    opt.value = code; opt.textContent = label;
+    sel.appendChild(opt);
+  }
+  sel.addEventListener("change", () => { setLang(sel.value); showScreen("menu"); });
 
   // Online-Screen
   netUi.status = msg => { $("netStatus").textContent = msg; };
@@ -367,9 +396,9 @@ export function wireMenus() {
   // Kampf verlassen / Spielende-Buttons
   $("btnLeave").addEventListener("click", () => {
     if (G.battleEnded) { leaveBattle(); return; }
-    showToast("Aufgegeben!");
+    showToast(t("toast.giveup"));
     if (G.mode === "host" || G.mode === "guest") netSend({ t: "leave" });
-    finishBattle("loss", "Du hast aufgegeben.");
+    finishBattle("loss", t("end.gaveup"));
   });
   $("btnEndMenu").addEventListener("click", leaveBattle);
   $("btnAgain").addEventListener("click", () => { if (G.mode === "ai") { hideEndOverlay(); startBattle("ai"); } });

@@ -7,6 +7,7 @@ import { shuffle } from "./helper.js";
 import { sfx, startMusic, stopMusic } from "./audio.js";
 import { addPassXp, rollWinChest, weightedCards, changeTrophies, questEvent } from "./progression.js";
 import { arenaForTrophies } from "./arenas.js";
+import { t } from "./i18n.js";
 
 export const G = {
   mode: "ai",              // 'ai' | 'host' | 'guest'
@@ -65,8 +66,8 @@ export function startBattle(mode) {
   G.uidCounter = 1; G.snapTimer = 0; G.lastSnap = null; G.guestElixirSmooth = 5;
   G.aiThink = 2.5;
   G.lastSim = performance.now();
-  G.names.mine = save.name;
-  G.names.theirs = mode === "ai" ? "KI-König" : (G.peerInfo && G.peerInfo.name) || "Gegner";
+  G.names.mine = save.name || t("name.you");
+  G.names.theirs = mode === "ai" ? t("name.ai") : (G.peerInfo && G.peerInfo.name) || t("name.enemy");
 
   const myMult = levelMult(avgLevel(save.deck));
   let theirMult = myMult;
@@ -101,14 +102,14 @@ export function hostFinish() {
   }
   const other = G.mySide === "player" ? "enemy" : "player";
   const mine = G.crowns[G.mySide], theirs = G.crowns[other];
-  finishBattle(mine > theirs ? "win" : mine < theirs ? "loss" : "draw", `Endstand: ${mine} : ${theirs} Kronen`);
+  finishBattle(mine > theirs ? "win" : mine < theirs ? "loss" : "draw", `${t("end.score")}: ${mine} : ${theirs} ${t("end.crowns")}`);
 }
 
 export function finishFromNet(msg) {
   if (G.battleEnded) return;
   const mine = msg.ec, theirs = msg.mc; // Gast spielt die 'enemy'-Seite
   G.crowns.player = msg.mc; G.crowns.enemy = msg.ec;
-  finishBattle(mine > theirs ? "win" : mine < theirs ? "loss" : "draw", `Endstand: ${mine} : ${theirs} Kronen`);
+  finishBattle(mine > theirs ? "win" : mine < theirs ? "loss" : "draw", `${t("end.score")}: ${mine} : ${theirs} ${t("end.crowns")}`);
 }
 
 export function finishBattle(result, info) {

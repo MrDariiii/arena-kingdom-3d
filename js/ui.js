@@ -11,6 +11,7 @@ import { sfx } from "./audio.js";
 import { EMOTES, CHEST_INFO } from "./progression.js";
 import { RARITIES } from "./cards.js";
 import { getPortrait } from "./render/portraits.js";
+import { t } from "./i18n.js";
 
 export function cardArtHtml(cardId, cls = "cardArt") {
   const art = getPortrait(cardId);
@@ -44,7 +45,7 @@ export function renderHand() {
     const div = document.createElement("div");
     div.className = "card";
     div.id = "nextCard";
-    div.innerHTML = `<div class="cost">${c.cost}</div>${cardArtHtml(G.nextCard)}<div class="name">Nächste</div>`;
+    div.innerHTML = `<div class="cost">${c.cost}</div>${cardArtHtml(G.nextCard)}<div class="name">${t("battle.next")}</div>`;
     el.appendChild(div);
   }
 }
@@ -54,7 +55,7 @@ export function onArenaTap(viewX, viewY) {
   if (!isFinite(viewX) || !isFinite(viewY)) return;
   const card = CARDS[G.selectedCard];
   if (viewX < 14 || viewX > W - 14 || viewY < 14 || viewY > H - 14) return;
-  if (card.type === "troop" && viewY < RIVER_Y + RIVER_HALF) { showToast("Nur eigene Hälfte!"); return; }
+  if (card.type === "troop" && viewY < RIVER_Y + RIVER_HALF) { showToast(t("toast.ownhalf")); return; }
   const simX = flipView() ? W - viewX : viewX;
   const simY = flipView() ? H - viewY : viewY;
 
@@ -139,24 +140,26 @@ export function updateBattleHud(vs) {
 }
 
 export function showEndOverlay(result, info, rewards, isAiMode) {
-  const titles = { win: "🏆 SIEG!", loss: "💀 NIEDERLAGE", draw: "🤝 UNENTSCHIEDEN" };
-  $("endTitle").textContent = titles[result];
+  $("endTitle").textContent = t("end." + result);
   $("endInfo").textContent = info || "";
-  let html = `Belohnung: +${rewards.gold} 🪙` +
+  $("btnAgain").textContent = t("end.again");
+  $("btnTour").textContent = t("end.totour");
+  $("btnEndMenu").textContent = t("end.menu");
+  let html = `${t("end.reward")}: +${rewards.gold} 🪙` +
     rewards.cards.map(c => `<br>+${c.n}× ${c.icon} ${c.name}`).join("");
-  if (rewards.gems) html += `<br>+${rewards.gems} 💎 (3-Kronen-Bonus!)`;
-  if (rewards.xp) html += `<br>+${rewards.xp} Pass-XP` + (rewards.tiersUp ? ` · 🎖️ ${rewards.tiersUp} neue Pass-Stufe${rewards.tiersUp > 1 ? "n" : ""}!` : "");
+  if (rewards.gems) html += `<br>+${rewards.gems} 💎 ${t("end.crownbonus")}`;
+  if (rewards.xp) html += `<br>+${rewards.xp} ${t("end.passxp")}` + (rewards.tiersUp ? ` · 🎖️ ${rewards.tiersUp} ${t("end.tierup")}` : "");
   if (typeof rewards.trophyDelta === "number") {
     const d = rewards.trophyDelta;
-    html += `<br>🏆 ${d >= 0 ? "+" : ""}${d} Trophäen (${save.trophies})`;
+    html += `<br>🏆 ${d >= 0 ? "+" : ""}${d} ${t("end.trophies")} (${save.trophies})`;
   }
   if (rewards.arenaUp) {
-    html += `<br><span style="color:#ffd54a;font-weight:bold">🎉 Neue Arena freigeschaltet: ${rewards.arenaUp.name}!</span>`;
+    html += `<br><span style="color:#ffd54a;font-weight:bold">${t("end.newarena")}: ${rewards.arenaUp.name}!</span>`;
   }
   if (rewards.chest) {
-    const info = CHEST_INFO[rewards.chest];
-    const rar = RARITIES[info.rarity];
-    html += `<br><span style="color:${rar.color};font-weight:bold">${info.icon} ${info.name} gefunden! (${rar.name})</span><br><span style="font-size:12px">→ im Laden öffnen</span>`;
+    const info2 = CHEST_INFO[rewards.chest];
+    const rar = RARITIES[info2.rarity];
+    html += `<br><span style="color:${rar.color};font-weight:bold">${info2.icon} ${t("chest." + rewards.chest)} ${t("end.found")} (${t("rar." + info2.rarity)})</span><br><span style="font-size:12px">${t("end.toshop")}</span>`;
   }
   $("endRewards").innerHTML = html;
   $("btnAgain").style.display = (isAiMode && !G.tourBattle) ? "inline-block" : "none";

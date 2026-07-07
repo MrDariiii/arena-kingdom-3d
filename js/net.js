@@ -7,6 +7,7 @@ import { playCard, cycleHand } from "./units.js";
 import { validZone } from "./combat.js";
 import { stateIndex } from "./unitStates.js";
 import { sfx } from "./audio.js";
+import { t } from "./i18n.js";
 
 export const NET = { pc: null, dc: null, role: null, open: false };
 const RTC_CONF = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
@@ -59,10 +60,10 @@ function handleDisconnect() {
   if (!NET.open) return;
   NET.open = false;
   if (G.battleActive && (G.mode === "host" || G.mode === "guest") && !G.battleEnded) {
-    G.hooks.showToast("Gegner hat verlassen!");
-    finishBattle("win", "Der Gegner hat die Verbindung getrennt.");
+    G.hooks.showToast(t("toast.oppleft"));
+    finishBattle("win", t("end.oppleft"));
   } else {
-    netUi.status("❌ Verbindung getrennt.");
+    netUi.status("❌");
   }
 }
 
@@ -131,8 +132,8 @@ export function handleNet(msg) {
     case "emote": netUi.onEmote(msg.e); break;
     case "leave":
       if (G.battleActive && !G.battleEnded) {
-        G.hooks.showToast("Gegner hat aufgegeben!");
-        finishBattle("win", "Der Gegner hat aufgegeben.");
+        G.hooks.showToast(t("toast.oppgave"));
+        finishBattle("win", t("end.oppgave"));
       }
       break;
   }
